@@ -15,6 +15,8 @@
 	let registrationEnabled = $state(false);
 	// The server sends mails: new accounts confirm their address, passwords can be reset by mail
 	let emailEnabled = $state(false);
+	// The address the instance's mails come from, when the server names it
+	let emailFrom = $state('');
 	let isRegister = $state(false);
 	let isForgot = $state(false);
 	// With terms of use, registering means accepting them (and the privacy policy is linked next to it)
@@ -50,6 +52,7 @@
 		fetchFeatureFlags().then((flags) => {
 			registrationEnabled = flags['registration_enabled'] === 'true';
 			emailEnabled = flags['email'] === 'true';
+			emailFrom = flags['email_from'] ?? '';
 			sso = flags['sso'] ?? '';
 			ssoOnly = flags['sso_only'] === 'true';
 			ssoCreatesAccounts = flags['sso_signup'] === 'true';
@@ -103,6 +106,13 @@
 	let success = $state(route.search.reset ? 'Your password has been changed. Sign in with the new one.' : '');
 	let loading = $state(false);
 
+	/** Where to look for a mail that does not show up: the sender (if known) and the spam folder */
+	const whereToLook = $derived(
+		emailFrom
+			? `It comes from ${emailFrom}: check your inbox and the spam folder.`
+			: 'Check your inbox and the spam folder.',
+	);
+
 	/** Pause between two confirmation mails, like the server's */
 	const RESEND_PAUSE = 120;
 	// An account that is not confirmed yet: its credentials (only in memory) to send the link again
@@ -129,7 +139,7 @@
 		success = '';
 		try {
 			await resendVerification(unconfirmed.login, unconfirmed.password);
-			success = 'We sent a new confirmation link. Check your inbox (and the spam folder).';
+			success = `We sent a new confirmation link. ${whereToLook}`;
 			waitBeforeResend(RESEND_PAUSE);
 		} catch (err) {
 			const wait = retryAfter(err);
@@ -175,7 +185,7 @@
 		try {
 			if (isForgot) {
 				await requestPasswordReset(username);
-				success = 'If an account exists for this, we sent it a link to reset the password. Check your inbox (and the spam folder).';
+				success = `If an account exists for this, we sent it a link to reset the password. ${whereToLook}`;
 				isForgot = false;
 				username = '';
 			} else if (isRegister) {
@@ -191,7 +201,7 @@
 				);
 				const space = inviteRegisters ? invite?.targetName ?? 'the space' : '';
 				success = emailEnabled
-					? `Almost done: we sent a confirmation link to ${email}. Open it to start using Ragbag${space ? ` and join ${space}` : ''}.`
+					? `Almost done: we sent a confirmation link to ${email}. Open it to start using Ragbag${space ? ` and join ${space}` : ''}. ${whereToLook}`
 					: `Registration successful! You can now sign in${space ? ` and open ${space}` : ''}.`;
 				isRegister = false;
 				if (emailEnabled) {

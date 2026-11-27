@@ -3408,6 +3408,10 @@ components:
 
     FeatureFlags:
       type: object
+      description: >
+        Settings of the instance the frontend needs before anybody is signed in, e.g. `registration_enabled`,
+        `email` (accounts confirm their address, passwords reset by email), `email_from` (the address those
+        mails come from), `version`, `sso`, `legal_*`
       additionalProperties:
         type: string
 

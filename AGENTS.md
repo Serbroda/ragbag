@@ -219,7 +219,9 @@ describes exactly its own version; ragbag.dev's API reference is synced from it 
   mails a 1 h link in `password_resets` and always answers 204. Mails go out in the background, at most 3 per
   account per hour (`Server.mails`, also without rate limits); links use `PUBLIC_URL`, never the request's host. Admins check the settings with a test email
   to their own address (`POST /admin/mail/test`, sent while the request waits, 502 with the server's error). Without SMTP accounts are
-  confirmed at once, waiting ones on their next login.
+  confirmed at once, waiting ones on their next login. The feature flag `email_from` carries the sender's address
+  (`mailFrom`, `SMTP_FROM` without the name); the login page names it with the spam folder after registering,
+  sending the link again and asking for a reset.
 - **Operations** (`operations.go`): `ScheduledBackups` (from main) writes `backup.Dir` files every
   `BACKUP_INTERVAL_HOURS` when `BACKUP_KEEP` > 0, next due an interval after the newest file, and prunes to
   `BACKUP_KEEP`; admins list, download and trigger them (`/admin/backups`). `GET /api/health` pings the database.

@@ -32,6 +32,10 @@ func (s *Server) FeatureFlags(c echo.Context) error {
 		// Free and Pro (PLANS_ENABLED)
 		"plans": strconv.FormatBool(s.cfg.Plans.Enabled),
 	}
+	// The sender of those mails, to find them in the inbox or the spam folder
+	if from := s.mailFrom(); from != "" {
+		flags["email_from"] = from
+	}
 	// Single sign-on: the button's name, whether it is the only way in and whether it creates accounts
 	if s.sso != nil {
 		flags["sso"] = s.cfg.OIDC.Name

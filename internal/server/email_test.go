@@ -58,6 +58,16 @@ func newMailEnv(t *testing.T, options ...func(*config.Config)) (*env, *mailbox) 
 	return e, box
 }
 
+func TestFeatureFlagsNameTheSender(t *testing.T) {
+	e, _ := newMailEnv(t, func(cfg *config.Config) { cfg.Mail.From = "Ragbag <noreply@ragbag.test>" })
+	e.req("GET", "/api/app/config/features").expect(200).has("email", "true").has("email_from", "noreply@ragbag.test")
+
+	// Without email there is no sender to look for
+	e.srv.UseMailer(nil)
+	flags := e.req("GET", "/api/app/config/features").expect(200).has("email", "false")
+	require.NotContains(t, flags.Body, "email_from")
+}
+
 func (e *env) registerPending() (username, email string) {
 	e.t.Helper()
 	username = "u" + strings.ReplaceAll(uuid.NewString(), "-", "")[:8]

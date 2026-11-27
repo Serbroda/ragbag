@@ -947,7 +947,7 @@ type Error struct {
 	Message *string `json:"message,omitempty"`
 }
 
-// FeatureFlags defines model for FeatureFlags.
+// FeatureFlags Settings of the instance the frontend needs before anybody is signed in, e.g. `registration_enabled`, `email` (accounts confirm their address, passwords reset by email), `email_from` (the address those mails come from), `version`, `sso`, `legal_*`
 type FeatureFlags map[string]string
 
 // FetchMetadataRequest defines model for FetchMetadataRequest.

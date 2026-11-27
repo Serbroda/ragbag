@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	netmail "net/mail"
 	"strings"
 	"time"
 
@@ -36,6 +37,19 @@ const (
 func (s *Server) UseMailer(sender mail.Sender) { s.mailer = sender }
 
 func (s *Server) mailEnabled() bool { return s.mailer != nil }
+
+// mailFrom is the address the mails come from (SMTP_FROM without the name), which the login page names so people
+// know what to look for in their inbox and spam folder. Empty without email.
+func (s *Server) mailFrom() string {
+	if !s.mailEnabled() {
+		return ""
+	}
+	from, err := netmail.ParseAddress(s.cfg.Mail.From)
+	if err != nil {
+		return ""
+	}
+	return from.Address
+}
 
 // sendMail delivers in the background: requests answer at once and take the same time whether a mail is sent
 // or not (nobody learns which accounts exist). Failures are logged without the message, which holds a link.
