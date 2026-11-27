@@ -32,6 +32,7 @@
 	import { shownName } from '../utils/format';
 	import LinkPickerModal from '../components/LinkPickerModal.svelte';
 	import QuickAddModal from '../components/QuickAddModal.svelte';
+	import GetStarted from '../components/GetStarted.svelte';
 	import FavoriteButton from '../components/FavoriteButton.svelte';
 	import { dashboardApi } from '../stores/dashboard';
 	import { session } from '../stores/spaces.svelte';
@@ -324,6 +325,7 @@
 		<Alert color="red">{error}</Alert>
 	{:else if dashboard && !editing}
 		<!-- View mode -->
+		<GetStarted {spaceId} onaddlink={() => quickAdd?.show()} onimported={() => load(spaceId)} />
 		<div class="space-y-10">
 			{#each blocks as block (block.key)}
 				{#if block.kind === 'headlines'}

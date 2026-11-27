@@ -324,6 +324,13 @@ change, never edit an applied one. Times are stored in UTC, truncated to microse
 ### Frontend Structure (`ui/v1/src/lib`)
 - `pages/` — one component per route (routes in `router.ts`), `layouts/AuthLayout.svelte` is the Discord-like shell (space bar, sidebar, quick switcher)
 - `components/` — shared UI (`BookmarkCard`, modals, `QuickSwitcher`, collection tree)
+- `components/QuickSwitcher.svelte` — the one box for finding things (⌘K, the search box in the header, the
+  magnifier on phones): spaces and collections to jump to, the links of the shown space (searched by the server
+  while typing, a link opens in a new tab) and a last row that opens the search page. The header has no search
+  field of its own; do not add a second one
+- `components/GetStarted.svelte` — the first steps on the dashboard while a space has no links (a collection,
+  then links or an import into it), for members who may create both; hidden per space in localStorage. The
+  welcome dialog explains, this acts: new hints for beginners go here, not into more dialogs
 - `stores/spaces.svelte.ts` — shared reactive session state (spaces, current user). The start page opens
   `startSpaceId()`: the chosen start space (`users.start_space_id`, unset by leaving or deleting the space), else
   the last visited one (localStorage per user), else the first in the user's space bar

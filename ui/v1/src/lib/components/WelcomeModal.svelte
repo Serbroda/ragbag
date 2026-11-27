@@ -70,6 +70,9 @@
 				your settings, or the share menu of your phone once Ragbag is installed.
 			</li>
 		</ul>
+		<p class="text-sm text-gray-500 dark:text-gray-400">
+			The first steps wait on the dashboard: a collection, then your first links or the bookmarks of your browser.
+		</p>
 		<div class="flex flex-wrap justify-end gap-2">
 			{#if canInvite}
 				<Button color="light" onclick={() => then(oninvite)}>Invite people</Button>

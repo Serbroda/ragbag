@@ -20,6 +20,7 @@
 
 	const collectionTree = getContext<(() => TreeNode[]) | undefined>('collection-tree');
 	const reloadSidebar = getContext<(() => void) | undefined>('reload-collections');
+	const newCollection = getContext<((parentId: string) => void) | undefined>('new-collection');
 	const options = $derived(flattenTargets(collectionTree?.() ?? []));
 
 	let collectionId = $state('');
@@ -94,8 +95,21 @@
 <Modal title="Add link" bind:open size="sm" autoclose={false}>
 	{#if options.length === 0}
 		<p class="text-sm text-gray-600 dark:text-gray-300">
-			This space has no collections yet. Create one in the sidebar first, then add links to it.
+			Links are saved in collections, and this space has none yet. Create one first, then add links to it.
 		</p>
+		<div class="flex justify-end gap-2">
+			<Button color="light" onclick={() => (open = false)}>Cancel</Button>
+			{#if newCollection}
+				<Button
+					onclick={() => {
+						open = false;
+						newCollection('');
+					}}
+				>
+					New collection…
+				</Button>
+			{/if}
+		</div>
 	{:else}
 		<form class="flex flex-col gap-4" onsubmit={save}>
 			<div>

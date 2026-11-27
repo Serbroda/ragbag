@@ -8,7 +8,6 @@
 		BarsOutline,
 		ChevronDownOutline,
 		ChevronRightOutline,
-		CloseOutline,
 		CogSolid,
 		EyeOutline,
 		EyeSlashOutline,
@@ -76,6 +75,8 @@
 	const collectionApi = new CollectionApi(apiConfig());
 
 	let menuTree = $state<TreeNode[]>([]);
+	/** The space menuTree was loaded for: until it is the shown one, the tree says nothing about it */
+	let treeSpaceId = $state('');
 
 	const activeSpaceId = $derived(route.params.spaceId ?? null);
 	const activeCollectionId = $derived(route.params.collectionId ?? null);
@@ -90,6 +91,7 @@
 			const collections = await collectionApi.getCollections({ spaceId });
 			if (spaceId !== activeSpaceId) return;
 			menuTree = collectionsToTree(collections, spaceId);
+			treeSpaceId = spaceId;
 		} catch {
 			// Access was revoked or the space was deleted meanwhile
 			menuTree = [];
@@ -254,6 +256,7 @@
 
 	/** The collection tree of the sidebar, e.g. for sub-collections and move targets on the collection page. */
 	setContext('collection-tree', () => menuTree);
+	setContext('collections-ready', () => treeSpaceId === activeSpaceId);
 	// Alone in a space, who added a link goes without saying
 	setContext('solo-space', () => activeSpace?.memberCount === 1);
 
@@ -283,40 +286,14 @@
 	});
 
 	// --- Search ---
-	let searchQuery = $state('');
-	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
-
-	/** Phones have no room for the search box in the header; it opens as a row below it. */
-	let mobileSearchOpen = $state(false);
-
-	// Reset the search box when switching spaces; prefill it on the search page
-	$effect(() => {
-		activeSpaceId;
-		const q = route.search.q;
-		const onSearchPage = route.pathname.endsWith('/search');
-		searchQuery = onSearchPage && typeof q === 'string' ? q : '';
-		if (!onSearchPage) mobileSearchOpen = false;
-	});
-
-	function focusOnMount(element: HTMLElement) {
-		element.focus();
-	}
+	/** The search page's query, which the search box shows and the switcher starts with */
+	const shownQuery = $derived(
+		route.pathname.endsWith('/search') && typeof route.search.q === 'string' ? route.search.q : '',
+	);
 
 	function doSearch(value: string) {
 		if (!activeSpaceId || !value.trim()) return;
 		navigate('/space/:spaceId/search', { params: { spaceId: activeSpaceId }, search: { q: value.trim() } });
-	}
-
-	function handleSearchInput() {
-		clearTimeout(searchTimeout);
-		searchTimeout = setTimeout(() => doSearch(searchQuery), 300);
-	}
-
-	function handleSearchKeydown(e: KeyboardEvent) {
-		if (e.key === 'Enter') {
-			clearTimeout(searchTimeout);
-			doSearch(searchQuery);
-		}
 	}
 
 	// --- Resize ---
@@ -477,7 +454,6 @@
 			switcherOpen = !switcherOpen;
 		} else if (e.key === 'Escape') {
 			closeMenus();
-			mobileSearchOpen = false;
 		}
 	}
 
@@ -1016,69 +992,34 @@
 				{#if supportUrl}
 					<SupportButton url={supportUrl} />
 				{/if}
-				{#if activeSpaceId}
-					<div class="relative hidden sm:block">
-						<input
-							type="search"
-							placeholder="Search {activeSpace?.name ?? 'bookmarks'}"
-							class="w-56 rounded-md border-0 bg-gray-100 py-1.5 pl-8 pr-3 text-sm text-gray-900 transition-all placeholder:text-gray-500 focus:w-72 focus:ring-2 focus:ring-primary-500 dark:bg-gray-950/70 dark:text-white"
-							bind:value={searchQuery}
-							oninput={handleSearchInput}
-							onkeydown={handleSearchKeydown}
-						/>
-						<SearchOutline class="absolute left-2.5 top-2 h-4 w-4 text-gray-500" />
-					</div>
-				{/if}
-				{#if activeSpaceId}
-					<NewsBell spaceId={activeSpaceId} />
-					<button
-						type="button"
-						aria-label="Search"
-						aria-expanded={mobileSearchOpen}
-						class="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 sm:hidden dark:hover:bg-gray-800"
-						onclick={() => (mobileSearchOpen = !mobileSearchOpen)}
-					>
-						<SearchOutline class="h-5 w-5" />
-					</button>
-				{/if}
-				<!-- The quick switcher is a keyboard feature; phones have the navigation drawer -->
+				<!-- One box for searching links and jumping to collections and spaces: it opens the switcher -->
 				<button
 					type="button"
-					class="hidden items-center gap-2 rounded-md bg-gray-100 px-2.5 py-1.5 text-xs text-gray-500 transition-colors hover:text-gray-800 sm:flex dark:bg-gray-950/70 dark:text-gray-400 dark:hover:text-gray-200"
+					class="hidden w-56 items-center gap-2 rounded-md bg-gray-100 py-1.5 pl-2.5 pr-2 text-sm text-gray-500 transition-colors hover:text-gray-800 sm:flex lg:w-72 dark:bg-gray-950/70 dark:text-gray-400 dark:hover:text-gray-200"
+					aria-label="Search links or jump to a collection or space"
+					aria-haspopup="dialog"
 					onclick={() => (switcherOpen = true)}
-					title="Quick switcher"
 				>
-					<span class="hidden lg:inline">Jump to…</span>
-					<kbd class="font-sans font-semibold">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+					<SearchOutline class="h-4 w-4 shrink-0" />
+					<span class="min-w-0 flex-1 truncate text-left {shownQuery ? 'text-gray-900 dark:text-white' : ''}">
+						{shownQuery || (activeSpaceId ? 'Search or jump to…' : 'Jump to…')}
+					</span>
+					<kbd class="shrink-0 font-sans text-xs font-semibold">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+				</button>
+				{#if activeSpaceId}
+					<NewsBell spaceId={activeSpaceId} />
+				{/if}
+				<button
+					type="button"
+					aria-label="Search links or jump to a collection or space"
+					aria-haspopup="dialog"
+					class="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 sm:hidden dark:hover:bg-gray-800"
+					onclick={() => (switcherOpen = true)}
+				>
+					<SearchOutline class="h-5 w-5" />
 				</button>
 			</div>
 		</header>
-		{#if mobileSearchOpen && activeSpaceId}
-			<div class="flex shrink-0 items-center gap-2 border-b border-gray-200 px-3 py-2 sm:hidden dark:border-gray-950/60">
-				<div class="relative flex-1">
-					<input
-						type="search"
-						enterkeyhint="search"
-						placeholder="Search {activeSpace?.name ?? 'bookmarks'}"
-						class="w-full rounded-md border-0 bg-gray-100 py-2 pl-8 pr-3 text-base text-gray-900 placeholder:text-gray-500 focus:ring-2 focus:ring-primary-500 dark:bg-gray-950/70 dark:text-white"
-						bind:value={searchQuery}
-						oninput={handleSearchInput}
-						onkeydown={handleSearchKeydown}
-						{@attach focusOnMount}
-					/>
-					<SearchOutline class="absolute left-2.5 top-3 h-4 w-4 text-gray-500" />
-				</div>
-				<button
-					type="button"
-					aria-label="Close search"
-					class="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-					onclick={() => (mobileSearchOpen = false)}
-				>
-					<CloseOutline class="h-5 w-5" />
-				</button>
-			</div>
-		{/if}
-
 		{#if session.me?.termsChangeAt}
 			<TermsNotice at={session.me.termsChangeAt} />
 		{/if}
@@ -1202,7 +1143,15 @@
 	/>
 {/if}
 
-<QuickSwitcher bind:open={switcherOpen} items={switcherItems} />
+<QuickSwitcher
+	bind:open={switcherOpen}
+	items={switcherItems}
+	spaceId={activeSpaceId ?? ''}
+	spaceName={activeSpace?.name ?? ''}
+	initialQuery={shownQuery}
+	collectionName={(collectionId) => findLabel(menuTree, collectionId)}
+	onsearch={doSearch}
+/>
 
 {#if collectionMenu}
 	{@const node = collectionMenu.node}
