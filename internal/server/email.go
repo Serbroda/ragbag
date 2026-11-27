@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	netmail "net/mail"
@@ -53,21 +52,27 @@ func (s *Server) mailFrom() string {
 
 // sendMail delivers in the background: requests answer at once and take the same time whether a mail is sent
 // or not (nobody learns which accounts exist). Failures are logged without the message, which holds a link.
-func (s *Server) sendMail(user *store.User, subject, text string) {
-	s.deliver(user.Email, user.Username, subject, text)
+func (s *Server) sendMail(user *store.User, content mail.Content) {
+	content.Greeting = "Hi " + user.Name() + ","
+	s.deliver(user.Email, user.Username, content)
 }
 
 // deliver sends to any address; who names the recipient in the log (never the address).
-func (s *Server) deliver(to, who, subject, text string) {
+func (s *Server) deliver(to, who string, content mail.Content) {
 	sender := s.mailer
+	msg, err := content.Message(to, s.cfg.PublicURL)
+	if err != nil {
+		slog.Error("writing an email failed", "user", who, "subject", content.Subject, "error", err)
+		return
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		if err := sender.Send(ctx, mail.Message{To: to, Subject: subject, Text: text}); err != nil {
-			slog.Error("sending an email failed", "user", who, "subject", subject, "error", err)
+		if err := sender.Send(ctx, msg); err != nil {
+			slog.Error("sending an email failed", "user", who, "subject", content.Subject, "error", err)
 			return
 		}
-		slog.Info("email sent", "user", who, "subject", subject)
+		slog.Info("email sent", "user", who, "subject", content.Subject)
 	}()
 }
 
@@ -81,16 +86,12 @@ func (s *Server) sendVerification(c echo.Context, tx *store.Store, user *store.U
 	if err := tx.ReplaceEmailVerification(ctxOf(c), user.ID, hashToken(token), time.Now().Add(verificationValidity)); err != nil {
 		return err
 	}
-	s.sendMail(user, "Confirm your Ragbag account", fmt.Sprintf(`Hi %s,
-
-please confirm your email address to start using Ragbag:
-
-%s/verify-email/%s
-
-The link is valid for 48 hours. Accounts that are not confirmed within 7 days are deleted.
-
-If you did not create this account, just ignore this email.
-`, user.Name(), s.cfg.PublicURL, token))
+	s.sendMail(user, mail.Content{Subject: "Confirm your Ragbag account", Blocks: []mail.Block{
+		mail.Text("Please confirm your email address to start using Ragbag."),
+		mail.Button("Confirm email address", s.cfg.PublicURL+"/verify-email/"+token),
+		mail.Text("The link is valid for 48 hours. Accounts that are not confirmed within 7 days are deleted."),
+		mail.Text("If you did not create this account, just ignore this email."),
+	}})
 	return nil
 }
 
@@ -226,16 +227,12 @@ func (s *Server) RequestPasswordReset(c echo.Context) error {
 	}); err != nil {
 		return err
 	}
-	s.sendMail(user, "Reset your Ragbag password", fmt.Sprintf(`Hi %s,
-
-somebody (hopefully you) asked to reset the password of your Ragbag account. Choose a new one here:
-
-%s/reset-password/%s
-
-The link is valid for one hour and works once. Setting a new password signs you out on all devices.
-
-If you did not ask for this, just ignore this email; your password stays the same.
-`, user.Name(), s.cfg.PublicURL, token))
+	s.sendMail(user, mail.Content{Subject: "Reset your Ragbag password", Blocks: []mail.Block{
+		mail.Text("Somebody (hopefully you) asked to reset the password of your Ragbag account."),
+		mail.Button("Choose a new password", s.cfg.PublicURL+"/reset-password/"+token),
+		mail.Text("The link is valid for one hour and works once. Setting a new password signs you out on all devices."),
+		mail.Text("If you did not ask for this, just ignore this email; your password stays the same."),
+	}})
 	audit(c, slog.LevelInfo, "password reset link sent by email", "for_user", user.ID)
 	return c.NoContent(http.StatusNoContent)
 }
@@ -273,10 +270,13 @@ func (s *Server) SendTestMail(c echo.Context) error {
 	}
 	ctx, cancel := context.WithTimeout(ctxOf(c), 30*time.Second)
 	defer cancel()
-	err = s.mailer.Send(ctx, mail.Message{To: user.Email, Subject: "Ragbag test email", Text: fmt.Sprintf(`Hi %s,
-
-this is a test email from the administration of %s. Email works.
-`, user.Name(), s.cfg.PublicURL)})
+	msg, err := mail.Content{Subject: "Ragbag test email", Greeting: "Hi " + user.Name() + ",", Blocks: []mail.Block{
+		mail.Text("This is a test email from the administration of %s. Email works.", s.cfg.PublicURL),
+	}}.Message(user.Email, s.cfg.PublicURL)
+	if err != nil {
+		return err
+	}
+	err = s.mailer.Send(ctx, msg)
 	if err != nil {
 		audit(c, slog.LevelWarn, "test email failed", "error", err)
 		return &apiError{http.StatusBadGateway, "Email failed", "The mail server did not take the email: " + err.Error()}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Serbroda/ragbag/internal/api"
 	"github.com/Serbroda/ragbag/internal/db"
+	"github.com/Serbroda/ragbag/internal/mail"
 	"github.com/Serbroda/ragbag/internal/store"
 	"github.com/labstack/echo/v4"
 )
@@ -49,11 +50,10 @@ func (s *Server) DeleteAccount(c echo.Context) error {
 	}
 	audit(c, slog.LevelInfo, "account deleted by its owner")
 	if s.mailEnabled() {
-		s.sendMail(user, "Your Ragbag account was deleted", fmt.Sprintf(`Hi %s,
-
-your Ragbag account and your personal data were deleted, as you asked. Spaces only you were a member of are
-gone; links you added to spaces shared with others stay there without your name.
-`, user.Name()))
+		s.sendMail(user, mail.Content{Subject: "Your Ragbag account was deleted", Blocks: []mail.Block{
+			mail.Text("Your Ragbag account and your personal data were deleted, as you asked."),
+			mail.Text("Spaces only you were a member of are gone; links you added to spaces shared with others stay there without your name."),
+		}})
 	}
 	c.SetCookie(s.cookie(c, "", 0))
 	return c.NoContent(http.StatusNoContent)
@@ -72,10 +72,9 @@ func (s *Server) DeleteUser(c echo.Context, userID api.ID) error {
 	}
 	audit(c, slog.LevelWarn, "account deleted by an instance admin", "deleted_user", user.ID)
 	if s.mailEnabled() && user.EmailVerifiedAt != nil {
-		s.sendMail(user, "Your Ragbag account was deleted", fmt.Sprintf(`Hi %s,
-
-the administrators of %s deleted your Ragbag account and your personal data.
-`, user.Name(), s.cfg.PublicURL))
+		s.sendMail(user, mail.Content{Subject: "Your Ragbag account was deleted", Blocks: []mail.Block{
+			mail.Text("The administrators of %s deleted your Ragbag account and your personal data.", s.cfg.PublicURL),
+		}})
 	}
 	return c.NoContent(http.StatusNoContent)
 }
@@ -173,15 +172,11 @@ func (s *Server) BlockUser(c echo.Context, userID api.ID) error {
 	}
 	audit(c, slog.LevelWarn, "account blocked", "blocked_user", user.ID)
 	if s.mailEnabled() && user.EmailVerifiedAt != nil {
-		s.sendMail(user, "Your Ragbag account was blocked", fmt.Sprintf(`Hi %s,
-
-the administrators of %s blocked your Ragbag account. You cannot sign in anymore, and your public links no
-longer work.
-
-Reason: %s
-
-If you think this is a mistake, answer this email or contact the administrators.
-`, user.Name(), s.cfg.PublicURL, valueOr(reason, "none given")))
+		s.sendMail(user, mail.Content{Subject: "Your Ragbag account was blocked", Blocks: []mail.Block{
+			mail.Text("The administrators of %s blocked your Ragbag account. You cannot sign in anymore, and your public links no longer work.", s.cfg.PublicURL),
+			mail.Field("Reason", valueOr(reason, "none given")),
+			mail.Text("If you think this is a mistake, answer this email or contact the administrators."),
+		}})
 	}
 	return s.adminUserView(c, user.ID)
 }
@@ -196,10 +191,9 @@ func (s *Server) UnblockUser(c echo.Context, userID api.ID) error {
 	}
 	audit(c, slog.LevelWarn, "account unblocked", "unblocked_user", user.ID)
 	if s.mailEnabled() && user.BlockedAt != nil && user.EmailVerifiedAt != nil {
-		s.sendMail(user, "Your Ragbag account was unblocked", fmt.Sprintf(`Hi %s,
-
-your Ragbag account at %s is unblocked: you can sign in again.
-`, user.Name(), s.cfg.PublicURL))
+		s.sendMail(user, mail.Content{Subject: "Your Ragbag account was unblocked", Blocks: []mail.Block{
+			mail.Text("Your Ragbag account at %s is unblocked: you can sign in again.", s.cfg.PublicURL),
+		}})
 	}
 	return s.adminUserView(c, user.ID)
 }
@@ -282,11 +276,10 @@ func (s *Server) ReportShare(c echo.Context, token string) error {
 	if s.mailEnabled() {
 		s.notifyAdmins(ctxOf(c), report)
 		if email != nil {
-			s.deliver(*email, "reporter", "Your report to Ragbag", fmt.Sprintf(`Hello,
-
-thank you for your report of %s/share/%s ("%s"). The administrators will look at it and let you know
-what they decided.
-`, s.cfg.PublicURL, token, report.CollectionName))
+			s.deliver(*email, "reporter", mail.Content{Subject: "Your report to Ragbag", Blocks: []mail.Block{
+				mail.Text(`Thank you for your report of %s/share/%s ("%s").`, s.cfg.PublicURL, token, report.CollectionName),
+				mail.Text("The administrators will look at it and let you know what they decided."),
+			}})
 		}
 	}
 	return c.NoContent(http.StatusNoContent)
@@ -302,14 +295,12 @@ func (s *Server) notifyAdmins(ctx context.Context, report *store.AbuseReport) {
 		if !s.isAdmin(&user.User) || user.EmailVerifiedAt == nil || strings.HasSuffix(user.Email, "@localhost") {
 			continue
 		}
-		s.sendMail(&user.User, "New report of a public link", fmt.Sprintf(`Hi %s,
-
-somebody reported the public link %s/share/%s ("%s") as %s:
-
-%s
-
-Decide in Ragbag: %s/admin/reports
-`, user.Name(), s.cfg.PublicURL, report.ShareToken, report.CollectionName, report.Category, report.Details, s.cfg.PublicURL))
+		s.sendMail(&user.User, mail.Content{Subject: "New report of a public link", Blocks: []mail.Block{
+			mail.Text(`Somebody reported the public link %s/share/%s ("%s").`, s.cfg.PublicURL, report.ShareToken, report.CollectionName),
+			mail.Field("Category", report.Category),
+			mail.Quote(report.Details),
+			mail.Button("Open the reports", s.cfg.PublicURL+"/admin/reports"),
+		}})
 	}
 }
 
@@ -418,14 +409,11 @@ func (s *Server) mailDecision(ctx context.Context, report *store.AbuseReport, sh
 		if action == api.ResolveReportRequestActionDISMISS {
 			decision = "The administrators looked at the link and decided to leave it online."
 		}
-		s.deliver(*report.ReporterEmail, "reporter", "The decision on your report", fmt.Sprintf(`Hello,
-
-thank you for your report of %s.
-
-%s
-
-Reasons: %s
-`, link, decision, reasons))
+		s.deliver(*report.ReporterEmail, "reporter", mail.Content{Subject: "The decision on your report", Blocks: []mail.Block{
+			mail.Text("Thank you for your report of %s.", link),
+			mail.Text("%s", decision),
+			mail.Field("Reasons", reasons),
+		}})
 	}
 	if share == nil {
 		return
@@ -436,20 +424,16 @@ Reasons: %s
 	}
 	switch action {
 	case api.ResolveReportRequestActionDISABLELINK:
-		s.sendMail(creator, "Your public link was disabled", fmt.Sprintf(`Hi %s,
-
-after a report, the administrators of %s disabled the public link %s, which you created. The
-collection itself is unchanged, but it cannot be shared publicly anymore.
-
-Reasons: %s
-
-If you think this is a mistake, answer this email or contact the administrators.
-`, creator.Name(), s.cfg.PublicURL, link, reasons))
+		s.sendMail(creator, mail.Content{Subject: "Your public link was disabled", Blocks: []mail.Block{
+			mail.Text("After a report, the administrators of %s disabled the public link %s, which you created.", s.cfg.PublicURL, link),
+			mail.Text("The collection itself is unchanged, but it cannot be shared publicly anymore."),
+			mail.Field("Reasons", reasons),
+			mail.Text("If you think this is a mistake, answer this email or contact the administrators."),
+		}})
 	case api.ResolveReportRequestActionENABLELINK:
-		s.sendMail(creator, "Your public link works again", fmt.Sprintf(`Hi %s,
-
-the administrators enabled your public link %s again.
-`, creator.Name(), link))
+		s.sendMail(creator, mail.Content{Subject: "Your public link works again", Blocks: []mail.Block{
+			mail.Text("The administrators enabled your public link %s again.", link),
+		}})
 	}
 }
 
