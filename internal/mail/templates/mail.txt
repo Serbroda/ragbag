@@ -1,0 +1,7 @@
+{{.Greeting}}
+
+{{range .Blocks}}{{if eq .Kind "button"}}{{.Label}}:
+{{.URL}}{{else if eq .Kind "field"}}{{.Label}}: {{.Text}}{{else}}{{.Text}}{{end}}
+
+{{end}}-- 
+Sent by Ragbag{{if .SiteURL}} at {{.SiteURL}}{{end}}. This is an automatic email.

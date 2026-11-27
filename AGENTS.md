@@ -216,7 +216,10 @@ describes exactly its own version; ragbag.dev's API reference is synced from it 
   with `X-Ragbag-Verify-Email` (sends nothing); `POST /auth/resend-verification` (username and password) sends
   the link again, at most every 2 minutes (`resendPause`, 429 with Retry-After) and within the mail limit.
   Unconfirmed accounts are deleted after 7 days (hourly job). `POST /auth/password-reset`
-  mails a 1 h link in `password_resets` and always answers 204. Mails go out in the background, at most 3 per
+  mails a 1 h link in `password_resets` and always answers 204. Every mail is a `mail.Content` (greeting and
+  blocks: `mail.Text`, `Button`, `Field`, `Quote`) rendered by the one layout in `internal/mail/templates`
+  (`mail.html` via html/template, `mail.txt`) into a message with both parts; no images, nothing loaded from
+  elsewhere, user text only through the blocks (escaped). Mails go out in the background, at most 3 per
   account per hour (`Server.mails`, also without rate limits); links use `PUBLIC_URL`, never the request's host. Admins check the settings with a test email
   to their own address (`POST /admin/mail/test`, sent while the request waits, 502 with the server's error). Without SMTP accounts are
   confirmed at once, waiting ones on their next login. The feature flag `email_from` carries the sender's address

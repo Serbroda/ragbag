@@ -19,8 +19,10 @@ import (
 	"time"
 )
 
+// Message is an email: Text always, HTML next to it for clients that show it (multipart/alternative).
 type Message struct {
 	To, Subject, Text string
+	HTML              string
 }
 
 // Sender delivers messages; tests replace the SMTP one.
@@ -140,17 +142,36 @@ func (s *SMTP) compose(to *mail.Address, msg Message) ([]byte, error) {
 		"Date: " + time.Now().Format(time.RFC1123Z),
 		"Message-ID: <" + hex.EncodeToString(id) + "@" + domain + ">",
 		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=utf-8",
-		"Content-Transfer-Encoding: quoted-printable",
 		"Auto-Submitted: auto-generated",
 	}
+	if msg.HTML == "" {
+		headers = append(headers, "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: quoted-printable")
+		buf.WriteString(strings.Join(headers, "\r\n") + "\r\n\r\n")
+		if err := writeQuotedPrintable(&buf, msg.Text); err != nil {
+			return nil, err
+		}
+		return buf.Bytes(), nil
+	}
+	// Plain text first: clients show the last part they can display
+	boundary := "ragbag-" + hex.EncodeToString(id)
+	headers = append(headers, `Content-Type: multipart/alternative; boundary="`+boundary+`"`)
 	buf.WriteString(strings.Join(headers, "\r\n") + "\r\n\r\n")
-	writer := quotedprintable.NewWriter(&buf)
-	if _, err := writer.Write([]byte(strings.ReplaceAll(msg.Text, "\n", "\r\n"))); err != nil {
-		return nil, err
+	for _, part := range []struct{ kind, body string }{{"text/plain", msg.Text}, {"text/html", msg.HTML}} {
+		buf.WriteString("--" + boundary + "\r\nContent-Type: " + part.kind +
+			"; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+		if err := writeQuotedPrintable(&buf, part.body); err != nil {
+			return nil, err
+		}
+		buf.WriteString("\r\n")
 	}
-	if err := writer.Close(); err != nil {
-		return nil, err
-	}
+	buf.WriteString("--" + boundary + "--\r\n")
 	return buf.Bytes(), nil
+}
+
+func writeQuotedPrintable(buf *bytes.Buffer, body string) error {
+	writer := quotedprintable.NewWriter(buf)
+	if _, err := writer.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n"))); err != nil {
+		return err
+	}
+	return writer.Close()
 }
