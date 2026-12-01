@@ -126,7 +126,7 @@ var publicPaths = []string{
 	"/api/app/config/features", "/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
 	"/api/auth/password-reset", "/api/auth/password-reset/*", "/api/auth/oidc/start", "/api/auth/oidc/callback",
 	"/api/auth/oidc/signup", "/api/auth/verify-email/*", "/api/auth/resend-verification", "/api/auth/invites/*", "/api/v1/images/*", "/api/v1/shares/*",
-	"/api/v1/shares/*/reports", "/api/v1/shares/*/bookmarks/*/headlines", "/api/app/legal/*", "/api/health",
+	"/api/v1/shares/*/reports", "/api/v1/shares/*/bookmarks/*/headlines", "/api/app/legal/*", "/api/app/changelog", "/api/health",
 	"/api/openapi.yaml",
 }
 

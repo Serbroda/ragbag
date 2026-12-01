@@ -32,6 +32,10 @@ func (s *Server) FeatureFlags(c echo.Context) error {
 		// Free and Pro (PLANS_ENABLED)
 		"plans": strconv.FormatBool(s.cfg.Plans.Enabled),
 	}
+	// The newest release with news: the frontend marks "What's new" until the user has seen it
+	if latest := latestNews(); latest != "" {
+		flags["changelog"] = latest
+	}
 	// The sender of those mails, to find them in the inbox or the spam folder
 	if from := s.mailFrom(); from != "" {
 		flags["email_from"] = from

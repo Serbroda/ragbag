@@ -32,7 +32,8 @@ Git tags (`vX.Y.Z`) are the only place the version lives: builds take `git descr
 build argument (`make docker`, `install.sh --build`), else run `git describe` on the mounted context themselves
 (`docker compose up --build`), so `.git` is not in `.dockerignore`. The frontend offers a reload when the server
 reports another version than the one it was loaded with. `scripts/release.sh` (behind the
-`release-*` targets) only tags clean `main`; pushing stays a separate step.
+`release-*` targets) only tags clean `main` (after filing the unreleased entries of `CHANGELOG.md` under the new
+version); pushing stays a separate step.
 
 ### systemd
 `scripts/install.sh` installs or updates the binary as a hardened systemd service (`DynamicUser`, state in
@@ -288,6 +289,16 @@ describes exactly its own version; ragbag.dev's API reference is synced from it 
   collections and are not revoked by password changes (blocked/deleted accounts lose them). With plans they are
   part of Pro unless `PLANS_FREE_API_TOKENS` (`apiTokensFor`, sent as `UserDto.apiTokens`): Free accounts get 403
   when creating one, and existing tokens of an account that is Free again answer 403 until it is Pro again.
+- **What's new** (`CHANGELOG.md`, `internal/changelog`, `server/changelog.go`, `WhatsNewPage.svelte` at
+  `/whats-new`): the changelog is written by hand for the people using the app, one `## vX.Y.Z – YYYY-MM-DD`
+  section per release that has something to tell, notes for operators below `### For self-hosters` (shown to
+  instance admins only, but no secret). It is embedded (root package `ragbag`), so an instance tells the news of
+  its own version: `GET /api/app/changelog` (public) renders it with goldmark, the feature flag `changelog` names
+  the newest release with news for everybody. The version line at the bottom of the account menu leads there and is marked (like the menu's button) until
+  the page was opened; what
+  was seen lives in localStorage per user and device (`stores/changelog.svelte.ts`), and a new account or device
+  starts with everything read. No dialog announces news. A feature adds its entry below `## Unreleased` in the
+  same branch; `scripts/release.sh` files those under the new version in a commit of its own before tagging.
 - **Instance admins** are configured by username (`ADMIN_USERS`), never stored, and may list users, create
   one-time password reset links (only SHA-256 hashes stored, 24 h, one per user) and download backups. The one
   exception: while `ADMIN_USERS` is empty, the setup admin (`users.setup_admin`) is the admin. Everything they do lives on

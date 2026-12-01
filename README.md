@@ -184,6 +184,9 @@ git pull && docker compose up -d --build                  # Docker
 git pull && sudo ./scripts/install.sh --build --dir /opt/ragbag   # systemd, built in a container
 ```
 
+What each release brought is in [CHANGELOG.md](CHANGELOG.md), with notes for self-hosters, and in the app under
+*What's new* next to the version in the account menu (instance admins see those notes there too).
+
 Migrations run on start-up, configuration and data are kept. Back up first (see *Backups*) when an update says it
 changes the database.
 
@@ -528,6 +531,10 @@ make generate       # after changing openapi/openapi.yaml: regenerate server int
 make build          # bin/ragbag with the frontend embedded
 make docker         # container image
 ```
+
+A change people will notice gets a line below `## Unreleased` in [CHANGELOG.md](CHANGELOG.md), written for the
+people using the app; `make release-patch` (`-minor`, `-major`) files those lines under the new version and tags
+it.
 
 The code layout and the rules behind it (permissions, private collections, migrations) are described in
 [AGENTS.md](AGENTS.md).

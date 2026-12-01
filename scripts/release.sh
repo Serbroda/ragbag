@@ -1,7 +1,8 @@
 #!/bin/sh
 # Tags the next version on main: scripts/release.sh patch|minor|major (or make release-patch etc.).
 # Git tags are the only place the version lives; builds take it from `git describe`. Pushing stays a
-# separate step, the script prints the command.
+# separate step, the script prints the command. Entries below "## Unreleased" in CHANGELOG.md are filed under
+# the new version first.
 set -eu
 
 part=${1:-}
@@ -35,6 +36,16 @@ major) next="v$(($1 + 1)).0.0" ;;
 minor) next="v$1.$(($2 + 1)).0" ;;
 patch) next="v$1.$2.$(($3 + 1))" ;;
 esac
+
+# What's new: entries waiting below "## Unreleased" in CHANGELOG.md become the section of this version, in a
+# commit of its own that gets the tag. Without entries the file stays as it is (a release with nothing to tell).
+if awk '/^## /{inside = ($0 == "## Unreleased"); next} inside && NF {found = 1} END {exit !found}' CHANGELOG.md; then
+	awk -v heading="## $next – $(date +%Y-%m-%d)" \
+		'$0 == "## Unreleased" {print; print ""; print heading; next} {print}' CHANGELOG.md >CHANGELOG.md.new
+	mv CHANGELOG.md.new CHANGELOG.md
+	git commit -q -m "Changelog for $next" CHANGELOG.md
+	echo "CHANGELOG.md: the unreleased entries are $next now"
+fi
 
 git tag -a "$next" -m "ragbag $next"
 echo "Tagged $next (was $current). Publish it with: git push origin main $next"

@@ -58,6 +58,10 @@ export const { p, navigate, isActive, route } = createRouter({
 	'/plan': {
 		'/': () => import('./pages/PlanPage.svelte'),
 	},
+	// What's new: the releases from CHANGELOG.md of this server's version
+	'/whats-new': {
+		'/': () => import('./pages/WhatsNewPage.svelte'),
+	},
 	// First login of the setup admin: own password, then start fresh or restore a backup
 	'/setup': {
 		'/': () => import('./pages/SetupPage.svelte'),
