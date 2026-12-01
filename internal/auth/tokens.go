@@ -121,6 +121,19 @@ func HashPassword(password string) (string, error) {
 	return string(hash), err
 }
 
+// dummyHash is a real BCrypt hash (of a throwaway password) that CheckPassword compares against when an account
+// has no usable hash. Without it a login of an unknown account would return before BCrypt runs, so its response
+// came back far sooner than one of a real account and timing alone revealed which usernames exist (enumeration).
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("ragbag login timing equalizer"), bcrypt.DefaultCost)
+
+// CheckPassword reports whether password matches the stored hash. An empty hash (an unknown user, or an account
+// made by single sign-on that has no password) never matches, but the comparison still runs against dummyHash so
+// the call takes the same time whether or not the account exists. Callers must therefore invoke it even for an
+// unknown account instead of short-circuiting, or the timing side channel returns.
 func CheckPassword(hash, password string) bool {
+	if hash == "" {
+		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
+		return false
+	}
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }

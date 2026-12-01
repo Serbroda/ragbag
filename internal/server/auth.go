@@ -254,7 +254,10 @@ func (s *Server) Login(c echo.Context) error {
 		audit(c, slog.LevelWarn, "login refused after too many failures", "login", req.Username)
 		return err
 	}
-	if err != nil || !auth.CheckPassword(user.PasswordHash, req.Password) {
+	// Always run the password check, even for an unknown account (user.PasswordHash is then empty): CheckPassword
+	// spends the same time either way, so the response does not reveal by its timing which usernames exist.
+	passwordOK := auth.CheckPassword(user.PasswordHash, req.Password)
+	if err != nil || !passwordOK {
 		s.loginFailed(account)
 		// WARN with the IP: what fail2ban and the like look for
 		audit(c, slog.LevelWarn, "login failed", "login", req.Username)
