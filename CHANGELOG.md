@@ -7,6 +7,8 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+## v0.38.1 – 2026-12-01
+
 - **Security:** the sign-in page no longer let someone tell by the response time whether a username or email
   has an account (a timing side channel); a login now takes the same time whether or not the account exists.
 
