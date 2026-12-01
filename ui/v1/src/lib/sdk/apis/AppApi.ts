@@ -14,6 +14,11 @@
 
 import * as runtime from '../runtime';
 import {
+    type ChangelogDto,
+    ChangelogDtoFromJSON,
+    ChangelogDtoToJSON,
+} from '../models/ChangelogDto';
+import {
     type HealthDto,
     HealthDtoFromJSON,
     HealthDtoToJSON,
@@ -78,6 +83,43 @@ export class AppApi extends runtime.BaseAPI {
      */
     async featureFlags(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: string; }> {
         const response = await this.featureFlagsRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getChangelog without sending the request
+     */
+    async getChangelogRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/app/changelog`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * What is new in Ragbag (public): the releases of CHANGELOG.md up to the version of this instance, newest first, rendered from Markdown 
+     */
+    async getChangelogRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ChangelogDto>> {
+        const requestOptions = await this.getChangelogRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ChangelogDtoFromJSON(jsonValue));
+    }
+
+    /**
+     * What is new in Ragbag (public): the releases of CHANGELOG.md up to the version of this instance, newest first, rendered from Markdown 
+     */
+    async getChangelog(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ChangelogDto> {
+        const response = await this.getChangelogRaw(initOverrides);
         return await response.value();
     }
 

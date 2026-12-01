@@ -45,6 +45,7 @@
 	import MemberChecklist from '../components/MemberChecklist.svelte';
 	import KoFiIcon from '../components/KoFiIcon.svelte';
 	import SupportButton from '../components/SupportButton.svelte';
+	import { changelog, hasNews, initChangelog } from '../stores/changelog.svelte';
 	import TermsNotice from '../components/TermsNotice.svelte';
 	import LegalLinks from '../components/LegalLinks.svelte';
 	import { collectionsToTree, flattenTargets, flattenTree, pathToNode, type TreeNode } from '../components/tree';
@@ -124,8 +125,14 @@
 			appVersion = flags['version'] ?? '';
 			plansEnabled = flags['plans'] === 'true';
 			supportUrl = flags['support_url'] ?? '';
+			latestNews = flags['changelog'] ?? '';
 		})
 		.catch(() => {});
+	/** The newest release with news (CHANGELOG.md): the account menu marks "What's new" until it was opened. */
+	let latestNews = $state('');
+	$effect(() => {
+		if (session.me && latestNews && changelog.latest !== latestNews) initChangelog(session.me.id, latestNews);
+	});
 
 	// An installed app can stay open for days: offer a reload once the server runs another version
 	let offeredVersion = '';
@@ -828,7 +835,7 @@
 					aria-label="Account menu"
 					aria-haspopup="menu"
 					aria-expanded={userMenuOpen}
-					class="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+					class="relative rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
 					onclick={(e) => {
 						e.stopPropagation();
 						spaceMenuOpen = false;
@@ -836,6 +843,9 @@
 					}}
 				>
 					<CogSolid class="h-5 w-5" />
+					{#if hasNews()}
+						<span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary-500 ring-2 ring-gray-100 dark:ring-gray-900"></span>
+					{/if}
 				</button>
 				{#if userMenuOpen}
 					<div
@@ -914,9 +924,26 @@
 						{/if}
 						{#if appVersion}
 							<div class="my-1 h-px bg-gray-800"></div>
-							<p class="truncate px-2 pb-0.5 pt-1 text-xs text-gray-500" title="Version of this ragbag server">
-								Ragbag {appVersion}
-							</p>
+							{#if latestNews}
+								<!-- The version leads to what it brought; the whole row is the button, for fingers -->
+								<button
+									role="menuitem"
+									class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-gray-500 hover:bg-gray-800 hover:text-gray-200"
+									onclick={() => (closeMenus(), navigate('/whats-new'))}
+								>
+									<span class="truncate" title="Version of this ragbag server">Ragbag {appVersion}</span>
+									<span class="flex shrink-0 items-center gap-1.5 {hasNews() ? 'font-medium text-primary-400' : ''}">
+										{#if hasNews()}
+											<span class="h-2 w-2 rounded-full bg-primary-500" title="New since your last look"></span>
+										{/if}
+										What's new
+									</span>
+								</button>
+							{:else}
+								<p class="truncate px-2 pb-0.5 pt-1 text-xs text-gray-500" title="Version of this ragbag server">
+									Ragbag {appVersion}
+								</p>
+							{/if}
 						{/if}
 						<LegalLinks class="px-2 pb-1 pt-0.5 text-xs text-gray-500" />
 					</div>

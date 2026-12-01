@@ -707,6 +707,11 @@ type ChangeTermsRequest struct {
 	EffectiveAt *time.Time `json:"effectiveAt,omitempty"`
 }
 
+// ChangelogDto defines model for ChangelogDto.
+type ChangelogDto struct {
+	Releases []ReleaseNotesDto `json:"releases"`
+}
+
 // CollectionAccessDto defines model for CollectionAccessDto.
 type CollectionAccessDto struct {
 	// CanManage Whether the current user may change who can see the collection
@@ -947,7 +952,7 @@ type Error struct {
 	Message *string `json:"message,omitempty"`
 }
 
-// FeatureFlags Settings of the instance the frontend needs before anybody is signed in, e.g. `registration_enabled`, `email` (accounts confirm their address, passwords reset by email), `email_from` (the address those mails come from), `version`, `sso`, `legal_*`
+// FeatureFlags Settings of the instance the frontend needs before anybody is signed in, e.g. `registration_enabled`, `email` (accounts confirm their address, passwords reset by email), `email_from` (the address those mails come from), `version`, `changelog` (the newest release with news, see /app/changelog), `sso`, `legal_*`
 type FeatureFlags map[string]string
 
 // FetchMetadataRequest defines model for FetchMetadataRequest.
@@ -1212,6 +1217,19 @@ type RegisterRequest struct {
 	InviteToken *string `json:"inviteToken,omitempty"`
 	Password    string  `json:"password"`
 	Username    string  `json:"username"`
+}
+
+// ReleaseNotesDto What one release brought. Releases without anything worth telling are left out
+type ReleaseNotesDto struct {
+	// Date The day of the release (YYYY-MM-DD)
+	Date string `json:"date"`
+
+	// Html The news for everybody; empty when the release only has notes for operators
+	Html string `json:"html"`
+
+	// OperatorsHtml Notes for people running an instance; the app shows them to instance admins only
+	OperatorsHtml *string `json:"operatorsHtml,omitempty"`
+	Version       string  `json:"version"`
 }
 
 // ReportCategory defines model for ReportCategory.
@@ -1845,6 +1863,9 @@ type UnlockJSONRequestBody = UnlockRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetChangelog What is new in Ragbag (public): the releases of CHANGELOG.md up to the version of this instance, newest first, rendered from Markdown
+	// (GET /app/changelog)
+	GetChangelog(ctx echo.Context) error
 	// FeatureFlags App Feature Flags
 	// (GET /app/config/features)
 	FeatureFlags(ctx echo.Context) error
@@ -2246,6 +2267,15 @@ type ServerInterface interface {
 // ServerInterfaceWrapper converts echo contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler ServerInterface
+}
+
+// GetChangelog converts echo context to params.
+func (w *ServerInterfaceWrapper) GetChangelog(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetChangelog(ctx)
+	return err
 }
 
 // FeatureFlags converts echo context to params.
@@ -4187,6 +4217,7 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.GET(options.BaseURL+"/openapi.yaml", wrapper.OpenApiSpec, options.OperationMiddlewares["openApiSpec"]...)
 	router.GET(options.BaseURL+"/health", wrapper.Health, options.OperationMiddlewares["health"]...)
 	router.GET(options.BaseURL+"/app/legal/:page", wrapper.GetLegalPage, options.OperationMiddlewares["getLegalPage"]...)
+	router.GET(options.BaseURL+"/app/changelog", wrapper.GetChangelog, options.OperationMiddlewares["getChangelog"]...)
 	router.POST(options.BaseURL+"/auth/register", wrapper.Register, options.OperationMiddlewares["register"]...)
 	router.GET(options.BaseURL+"/auth/invites/:token", wrapper.GetRegistrationInvite, options.OperationMiddlewares["getRegistrationInvite"]...)
 	router.POST(options.BaseURL+"/auth/login", wrapper.Login, options.OperationMiddlewares["login"]...)

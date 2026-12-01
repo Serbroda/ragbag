@@ -21,6 +21,7 @@ FROM docker.io/library/golang:1.27-alpine AS server
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY changelog.go CHANGELOG.md ./
 COPY cmd cmd
 COPY internal internal
 COPY openapi openapi

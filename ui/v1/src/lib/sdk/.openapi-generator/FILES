@@ -27,6 +27,7 @@ models/BookmarkDto.ts
 models/BookmarkMetadataDto.ts
 models/ChangePasswordRequest.ts
 models/ChangeTermsRequest.ts
+models/ChangelogDto.ts
 models/CollectionAccessDto.ts
 models/CollectionAccessMemberDto.ts
 models/CollectionDto.ts
@@ -73,6 +74,7 @@ models/ProSource.ts
 models/QuotasDto.ts
 models/ReactionDto.ts
 models/RegisterRequest.ts
+models/ReleaseNotesDto.ts
 models/ReportCategory.ts
 models/RequestPasswordResetRequest.ts
 models/ResetPasswordRequest.ts

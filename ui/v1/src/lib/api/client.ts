@@ -16,6 +16,7 @@ import type {
 	HeadlinesDto,
 	InvitePreviewDto,
 	LegalPageDto,
+	ReleaseNotesDto,
 	Middleware,
 	SharedCollectionDto,
 } from 'ragbag-frontend-sdk';
@@ -130,6 +131,11 @@ export async function getRegistrationInvite(token: string): Promise<InvitePrevie
 /** Imprint, privacy policy or terms of use of this instance; works without being signed in. */
 export async function getLegalPage(page: string): Promise<LegalPageDto> {
 	return new AppApi(anonConfig()).getLegalPage({ page: page as GetLegalPagePageEnum });
+}
+
+/** What's new: the releases from CHANGELOG.md of this server's version, newest first. */
+export async function getChangelog(): Promise<ReleaseNotesDto[]> {
+	return (await new AppApi(anonConfig()).getChangelog()).releases;
 }
 
 /** The password of the last login, kept in memory only: the setup page needs the initial one once more. */
