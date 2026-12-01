@@ -7,6 +7,8 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+## v0.38.0 – 2026-12-01
+
 - **What's new:** this page, behind the version at the bottom of the account menu. A dot marks it when a new
   version brought something worth telling.
 
