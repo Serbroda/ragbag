@@ -7,6 +7,13 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+### For self-hosters
+
+- **PostgreSQL:** the database connection pool is now bounded (as SQLite's already was). Without a limit a burst
+  of requests could open a connection each and use up PostgreSQL's connections, so the server — and anything else
+  on that database, including backups — started failing with "too many clients already"; now extra requests wait
+  briefly for a free connection instead.
+
 ## v0.38.1 – 2026-12-01
 
 - **Security:** the sign-in page no longer let someone tell by the response time whether a username or email

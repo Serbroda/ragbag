@@ -43,7 +43,17 @@ func Open(ctx context.Context, url string) (*sqlx.DB, Dialect, error) {
 		database, err = openSQLite(strings.TrimPrefix(url, "sqlite:"))
 	case strings.HasPrefix(url, "postgres://"), strings.HasPrefix(url, "postgresql://"):
 		dialect = Postgres
-		database, err = sqlx.Open("pgx", url)
+		if database, err = sqlx.Open("pgx", url); err == nil {
+			// Bound the pool well below PostgreSQL's default max_connections (100). Without a limit the pool is
+			// unlimited, so a burst of concurrent requests opens a connection each and can use up every slot on
+			// the server, which then refuses everyone — the app, but also backups, monitoring and psql — with
+			// "sorry, too many clients already". With a bound, excess requests wait briefly for a free
+			// connection instead of overrunning the server.
+			database.SetMaxOpenConns(20)
+			database.SetMaxIdleConns(10)
+			database.SetConnMaxIdleTime(5 * time.Minute)
+			database.SetConnMaxLifetime(time.Hour)
+		}
 	default:
 		return nil, "", fmt.Errorf("DATABASE_URL must start with sqlite: or postgres://, got %q", url)
 	}
