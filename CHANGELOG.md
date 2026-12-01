@@ -7,6 +7,8 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+## v0.38.2 – 2026-12-01
+
 ### For self-hosters
 
 - **PostgreSQL:** the database connection pool is now bounded (as SQLite's already was). Without a limit a burst
