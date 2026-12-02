@@ -29,10 +29,20 @@ import {
     CreateBookmarkDtoToJSON,
 } from '../models/CreateBookmarkDto';
 import {
+    type FeedPreviewDto,
+    FeedPreviewDtoFromJSON,
+    FeedPreviewDtoToJSON,
+} from '../models/FeedPreviewDto';
+import {
     type FetchMetadataRequest,
     FetchMetadataRequestFromJSON,
     FetchMetadataRequestToJSON,
 } from '../models/FetchMetadataRequest';
+import {
+    type FindFeedRequest,
+    FindFeedRequestFromJSON,
+    FindFeedRequestToJSON,
+} from '../models/FindFeedRequest';
 import {
     type HeadlinesDto,
     HeadlinesDtoFromJSON,
@@ -88,6 +98,17 @@ export interface FetchBookmarkMetadataRequest {
      * 
      */
     fetchMetadataRequest: FetchMetadataRequest;
+}
+
+export interface FindBookmarkFeedRequest {
+    /**
+     * 
+     */
+    collectionId: string;
+    /**
+     * 
+     */
+    findFeedRequest: FindFeedRequest;
 }
 
 export interface GetBookmarkRequest {
@@ -434,6 +455,69 @@ export class BookmarkApi extends runtime.BaseAPI {
      */
     async fetchBookmarkMetadata(requestParameters: FetchBookmarkMetadataRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BookmarkMetadataDto> {
         const response = await this.fetchBookmarkMetadataRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for findBookmarkFeed without sending the request
+     */
+    async findBookmarkFeedRequestOpts(requestParameters: FindBookmarkFeedRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['collectionId'] == null) {
+            throw new runtime.RequiredError(
+                'collectionId',
+                'Required parameter "collectionId" was null or undefined when calling findBookmarkFeed().'
+            );
+        }
+
+        if (requestParameters['findFeedRequest'] == null) {
+            throw new runtime.RequiredError(
+                'findFeedRequest',
+                'Required parameter "findFeedRequest" was null or undefined when calling findBookmarkFeed().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/collections/{collectionId}/bookmarks/feed`;
+        urlPath = urlPath.replace('{collectionId}', encodeURIComponent(String(requestParameters['collectionId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: FindFeedRequestToJSON(requestParameters['findFeedRequest']),
+        };
+    }
+
+    /**
+     * Find the news feed of a URL (a feed, or a page linking to one) without saving anything
+     */
+    async findBookmarkFeedRaw(requestParameters: FindBookmarkFeedRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FeedPreviewDto>> {
+        const requestOptions = await this.findBookmarkFeedRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => FeedPreviewDtoFromJSON(jsonValue));
+    }
+
+    /**
+     * Find the news feed of a URL (a feed, or a page linking to one) without saving anything
+     */
+    async findBookmarkFeed(requestParameters: FindBookmarkFeedRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FeedPreviewDto> {
+        const response = await this.findBookmarkFeedRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

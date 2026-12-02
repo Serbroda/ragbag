@@ -2948,6 +2948,38 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/collections/{collectionId}/bookmarks/feed:
+    post:
+      summary: Find the news feed of a URL (a feed, or a page linking to one) without saving anything
+      operationId: findBookmarkFeed
+      tags:
+        - Bookmark
+      security:
+        - bearerAuth: [ ]
+      parameters:
+        - in: path
+          name: collectionId
+          required: true
+          schema:
+            $ref: '#/components/schemas/ID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FindFeedRequest'
+      responses:
+        '200':
+          description: The resolved feed; found is false when the URL has no feed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPreviewDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /v1/spaces/{spaceId}/favorites:
     get:
       summary: Favorites of the current user in a space
@@ -5229,6 +5261,33 @@ components:
           type: string
       required:
         - url
+
+    FindFeedRequest:
+      properties:
+        url:
+          type: string
+          description: A news feed, or a page that links to one
+      required:
+        - url
+
+    FeedPreviewDto:
+      properties:
+        found:
+          type: boolean
+          description: False when the URL has no RSS or Atom feed
+        feedUrl:
+          type: string
+          description: The resolved feed address
+        title:
+          type: string
+          description: The feed's title, if it has one
+        latest:
+          type: array
+          description: Titles of the newest few headlines, for a quick preview
+          items:
+            type: string
+      required:
+        - found
 
     BookmarkMetadataDto:
       properties:
