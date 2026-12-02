@@ -7,6 +7,8 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+## v0.39.0 – 2026-12-02
+
 - **Dead link check:** Ragbag now quietly checks your saved links in the background and marks the ones that are
   gone (a removed page) or no longer reachable. A broken link shows a small amber warning on its card, and the
   bell in the header lists the broken links of a space for members who can edit them, so they are easy to find
