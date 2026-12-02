@@ -99,6 +99,7 @@ func run() error {
 	}()
 
 	go srv.ScheduledBackups(ctx)
+	go srv.CheckLinks(ctx)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Addr,

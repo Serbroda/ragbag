@@ -664,12 +664,21 @@ type BookmarkDto struct {
 	ImageHidden *bool `json:"imageHidden,omitempty"`
 
 	// IsNew Added by another member since the current user last looked at the collection; only set when listing a collection
-	IsNew     *bool          `json:"isNew,omitempty"`
-	OgImage   *string        `json:"ogImage,omitempty"`
-	Reactions *[]ReactionDto `json:"reactions,omitempty"`
-	Tags      *[]string      `json:"tags,omitempty"`
-	Title     *string        `json:"title,omitempty"`
-	Url       string         `json:"url"`
+	IsNew *bool `json:"isNew,omitempty"`
+
+	// LinkBrokenSince When a broken link first turned broken
+	LinkBrokenSince *time.Time `json:"linkBrokenSince,omitempty"`
+
+	// LinkHttpStatus Last HTTP status of a broken link (0 for a network or DNS error)
+	LinkHttpStatus *int `json:"linkHttpStatus,omitempty"`
+
+	// LinkStatus Set to "broken" when the background link checker found the URL gone or unreachable; absent otherwise (reachable, bot-protected, or not checked yet)
+	LinkStatus *string        `json:"linkStatus,omitempty"`
+	OgImage    *string        `json:"ogImage,omitempty"`
+	Reactions  *[]ReactionDto `json:"reactions,omitempty"`
+	Tags       *[]string      `json:"tags,omitempty"`
+	Title      *string        `json:"title,omitempty"`
+	Url        string         `json:"url"`
 }
 
 // BookmarkDtoList defines model for BookmarkDtoList.
@@ -692,6 +701,22 @@ type BookmarkMetadataDto struct {
 
 	// Url The normalized URL (e.g. with https:// added)
 	Url string `json:"url"`
+}
+
+// BrokenLinkDto A link the background checker found broken, for the news bell of members who may fix it
+type BrokenLinkDto struct {
+	BrokenSince time.Time `json:"brokenSince"`
+
+	// CollectionId UUID
+	CollectionId ID `json:"collectionId"`
+
+	// HttpStatus Last HTTP status (0 for a network or DNS error)
+	HttpStatus *int `json:"httpStatus,omitempty"`
+
+	// Id UUID
+	Id    ID      `json:"id"`
+	Title *string `json:"title,omitempty"`
+	Url   string  `json:"url"`
 }
 
 // ChangePasswordRequest defines model for ChangePasswordRequest.
@@ -2121,6 +2146,9 @@ type ServerInterface interface {
 	// SearchBookmarks Search bookmarks in a space
 	// (GET /v1/spaces/{spaceId}/bookmarks/search)
 	SearchBookmarks(ctx echo.Context, spaceId ID, params SearchBookmarksParams) error
+	// GetSpaceBrokenLinks Links the checker found broken, for members who may fix them
+	// (GET /v1/spaces/{spaceId}/broken-links)
+	GetSpaceBrokenLinks(ctx echo.Context, spaceId ID) error
 	// GetCollections Get all collections of a space
 	// (GET /v1/spaces/{spaceId}/collections)
 	GetCollections(ctx echo.Context, spaceId ID) error
@@ -3522,6 +3550,22 @@ func (w *ServerInterfaceWrapper) SearchBookmarks(ctx echo.Context) error {
 	return err
 }
 
+// GetSpaceBrokenLinks converts echo context to params.
+func (w *ServerInterfaceWrapper) GetSpaceBrokenLinks(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "spaceId" -------------
+	var spaceId ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "spaceId", ctx.Param("spaceId"), &spaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter spaceId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetSpaceBrokenLinks(ctx, spaceId)
+	return err
+}
+
 // GetCollections converts echo context to params.
 func (w *ServerInterfaceWrapper) GetCollections(ctx echo.Context) error {
 	var err error
@@ -4288,6 +4332,7 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.POST(options.BaseURL+"/v1/spaces/:spaceId/join", wrapper.JoinSpace, options.OperationMiddlewares["joinSpace"]...)
 	router.POST(options.BaseURL+"/v1/spaces/:spaceId/welcomed", wrapper.MarkSpaceWelcomed, options.OperationMiddlewares["markSpaceWelcomed"]...)
 	router.GET(options.BaseURL+"/v1/spaces/:spaceId/news", wrapper.GetSpaceNews, options.OperationMiddlewares["getSpaceNews"]...)
+	router.GET(options.BaseURL+"/v1/spaces/:spaceId/broken-links", wrapper.GetSpaceBrokenLinks, options.OperationMiddlewares["getSpaceBrokenLinks"]...)
 	router.POST(options.BaseURL+"/v1/spaces/:spaceId/seen", wrapper.MarkSpaceSeen, options.OperationMiddlewares["markSpaceSeen"]...)
 	router.POST(options.BaseURL+"/v1/spaces/:spaceId/leave", wrapper.LeaveSpace, options.OperationMiddlewares["leaveSpace"]...)
 	router.GET(options.BaseURL+"/v1/spaces/:spaceId/members", wrapper.GetSpaceMembers, options.OperationMiddlewares["getSpaceMembers"]...)

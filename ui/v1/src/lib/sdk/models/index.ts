@@ -13,6 +13,7 @@ export * from './BackupsDto';
 export * from './BlockUserRequest';
 export * from './BookmarkDto';
 export * from './BookmarkMetadataDto';
+export * from './BrokenLinkDto';
 export * from './ChangePasswordRequest';
 export * from './ChangeTermsRequest';
 export * from './ChangelogDto';

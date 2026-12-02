@@ -25,12 +25,19 @@ func bookmarkDto(b *store.Bookmark, favorite bool) api.BookmarkDto {
 	}
 	collectionID, createdAt, createdBy := b.CollectionID, b.CreatedAt, b.CreatedByName
 	hidden := b.ImageHidden
-	return api.BookmarkDto{
+	dto := api.BookmarkDto{
 		Id: b.ID, CollectionId: &collectionID, Url: b.URL, Title: b.Title, Description: b.Description, Tags: &tags,
 		OgImage: b.OgImage, Favicon: b.Favicon, Canonical: b.Canonical, CreatedAt: &createdAt, CreatedBy: &createdBy,
 		Favorite: &favorite, CustomImageId: b.ImageID, CustomImageUrl: b.ImageURL, ImageHidden: &hidden,
 		FeedUrl: b.FeedURL, FeedFilter: b.FeedFilter,
 	}
+	// Only a broken link carries its status; a reachable or not-yet-checked one shows no mark
+	if b.LinkStatus != nil && *b.LinkStatus == linkStatusBroken {
+		dto.LinkStatus = b.LinkStatus
+		dto.LinkHttpStatus = b.LinkHTTPStatus
+		dto.LinkBrokenSince = b.LinkBrokenSince
+	}
+	return dto
 }
 
 // bookmarkDtos maps a list for the current user, resolving all favorite flags with one query.

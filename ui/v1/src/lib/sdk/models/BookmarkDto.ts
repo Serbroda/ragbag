@@ -101,6 +101,19 @@ export interface BookmarkDto {
      */
     isNew?: boolean;
     /**
+     * Set to "broken" when the background link checker found the URL gone or unreachable; absent otherwise (reachable, bot-protected, or not checked yet)
+     * 
+     */
+    linkStatus?: string;
+    /**
+     * Last HTTP status of a broken link (0 for a network or DNS error)
+     */
+    linkHttpStatus?: number;
+    /**
+     * When a broken link first turned broken
+     */
+    linkBrokenSince?: Date;
+    /**
      * 
      */
     reactions?: Array<ReactionDto>;
@@ -143,6 +156,9 @@ export function BookmarkDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean
         'feedUrl': json['feedUrl'] == null ? undefined : json['feedUrl'],
         'feedFilter': json['feedFilter'] == null ? undefined : json['feedFilter'],
         'isNew': json['isNew'] == null ? undefined : json['isNew'],
+        'linkStatus': json['linkStatus'] == null ? undefined : json['linkStatus'],
+        'linkHttpStatus': json['linkHttpStatus'] == null ? undefined : json['linkHttpStatus'],
+        'linkBrokenSince': json['linkBrokenSince'] == null ? undefined : (parseDateTime(json['linkBrokenSince'])),
         'reactions': json['reactions'] == null ? undefined : ((json['reactions'] as Array<any>).map(ReactionDtoFromJSON)),
     };
 }
@@ -176,6 +192,9 @@ export function BookmarkDtoToJSONTyped(value?: BookmarkDto | null, ignoreDiscrim
         'feedUrl': value['feedUrl'],
         'feedFilter': value['feedFilter'],
         'isNew': value['isNew'],
+        'linkStatus': value['linkStatus'],
+        'linkHttpStatus': value['linkHttpStatus'],
+        'linkBrokenSince': value['linkBrokenSince'] == null ? value['linkBrokenSince'] : serializeDateTime(value['linkBrokenSince']),
         'reactions': value['reactions'] == null ? undefined : ((value['reactions'] as Array<any>).map(ReactionDtoToJSON)),
     };
 }

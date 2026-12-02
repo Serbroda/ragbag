@@ -52,6 +52,7 @@ var tables = []table{
 	{name: "bookmark_tags"},
 	{name: "bookmark_favorites"},
 	{name: "bookmark_reactions"},
+	{name: "link_status", since: 27},
 	{name: "dashboard_sections"},
 	{name: "dashboard_items"},
 	{name: "invites"},

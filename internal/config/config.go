@@ -48,7 +48,9 @@ type Config struct {
 	// SupportURL is a donation page (Ko-fi & co.) linked in the app; donations unlock nothing
 	SupportURL string
 	Backups    Backups
-	Log        logging.Config
+	// LinkCheck probes bookmarked URLs in the background to flag dead links
+	LinkCheck LinkCheck
+	Log       logging.Config
 	// AnonymizeIPs logs IPv4 addresses without their last byte and IPv6 ones by their /48 (rate limits still
 	// count the full address)
 	AnonymizeIPs bool
@@ -73,6 +75,15 @@ type OIDC struct {
 type Backups struct {
 	Dir      string
 	Keep     int
+	Interval time.Duration
+}
+
+// LinkCheck probes every bookmarked URL in the background and flags the ones that are gone or unreachable
+// (shown on the cards and, for members who may fix them, in the news bell). Enabled unless turned off:
+// self-hosters who do not want the instance contacting every bookmarked site set LINK_CHECK_ENABLED=false.
+type LinkCheck struct {
+	Enabled bool
+	// Interval is how often each link is rechecked at most (LINK_CHECK_INTERVAL_MINUTES, a week by default)
 	Interval time.Duration
 }
 
@@ -153,6 +164,14 @@ func Load() (Config, error) {
 	}
 	if cfg.Backups.Interval < time.Hour {
 		return cfg, errors.New("BACKUP_INTERVAL_HOURS must be at least 1")
+	}
+	cfg.LinkCheck = LinkCheck{
+		Enabled: envBool("LINK_CHECK_ENABLED", true),
+		// A week by default (10080 minutes); minutes so it can be set short while trying it out
+		Interval: time.Duration(envInt("LINK_CHECK_INTERVAL_MINUTES", 7*24*60)) * time.Minute,
+	}
+	if cfg.LinkCheck.Interval < time.Minute {
+		return cfg, errors.New("LINK_CHECK_INTERVAL_MINUTES must be at least 1")
 	}
 	cfg.LegalURLs = map[string]string{}
 	for page, key := range map[string]string{"imprint": "IMPRINT_URL", "privacy": "PRIVACY_URL", "terms": "TERMS_URL"} {

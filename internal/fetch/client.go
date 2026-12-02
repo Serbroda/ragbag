@@ -134,6 +134,82 @@ func (c *Client) get(ctx context.Context, rawURL string, maxBytes int64, truncat
 	return &Response{URL: res.Request.URL, ContentType: res.Header.Get("Content-Type"), Body: body}, nil
 }
 
+// Liveness is what checking a URL found: whether it still points at something.
+type Liveness int
+
+const (
+	// LiveUp: a 2xx or 3xx answer — the page is there.
+	LiveUp Liveness = iota
+	// LiveProtected: 401/403/429 — reachable, but the site refuses bots. Never counted as broken (many big
+	// sites answer this way), so a login wall or a rate limit is not mistaken for a dead link.
+	LiveProtected
+	// LiveGone: 404 or 410 — the page is gone. Shown as broken at once.
+	LiveGone
+	// LiveError: a 5xx, a timeout, a DNS failure, a refused address or any other transport error. Could be
+	// temporary (a server hiccup, DNS inside the container), so the caller only shows it broken after a few in
+	// a row.
+	LiveError
+)
+
+// CheckResult is what Check found: the liveness and the last HTTP status (0 for a transport error).
+type CheckResult struct {
+	Liveness   Liveness
+	StatusCode int
+}
+
+// Check probes whether a URL is still reachable without downloading the page: a HEAD request, falling back to
+// GET for servers that do not allow HEAD. Only the status (or the transport error) decides. The SSRF guard
+// applies as for Get, and a refused address counts as an error, not as gone.
+func (c *Client) Check(ctx context.Context, rawURL string) CheckResult {
+	target, err := url.Parse(rawURL)
+	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Hostname() == "" {
+		return CheckResult{Liveness: LiveError}
+	}
+	if err := c.checkHost(ctx, target.Hostname()); err != nil {
+		c.logRefusal(target, err)
+		return CheckResult{Liveness: LiveError}
+	}
+	code, err := c.probe(ctx, target, http.MethodHead)
+	// Many servers (and some CDNs) reject HEAD outright or error on it; a GET then tells the real story.
+	if err != nil || code == http.StatusMethodNotAllowed || code == http.StatusNotImplemented {
+		code, err = c.probe(ctx, target, http.MethodGet)
+	}
+	return CheckResult{Liveness: classify(code, err), StatusCode: code}
+}
+
+// probe sends one request and returns its status, draining only a little of the body so the connection can be
+// reused. A transport error (timeout, DNS, refused, too many redirects) comes back as a non-nil error.
+func (c *Client) probe(ctx context.Context, target *url.URL, method string) (int, error) {
+	req, err := http.NewRequestWithContext(ctx, method, target.String(), nil)
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("User-Agent", userAgent)
+	res, err := c.http.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	res.Body.Close()
+	return res.StatusCode, nil
+}
+
+func classify(code int, err error) Liveness {
+	switch {
+	case err != nil:
+		return LiveError
+	case code >= 200 && code < 400:
+		return LiveUp
+	case code == http.StatusNotFound || code == http.StatusGone:
+		return LiveGone
+	case code == http.StatusUnauthorized || code == http.StatusForbidden || code == http.StatusTooManyRequests:
+		return LiveProtected
+	default:
+		// 400, 5xx and anything else: treat as a (possibly temporary) error, not a confirmed dead page
+		return LiveError
+	}
+}
+
 func (c *Client) logRefusal(target *url.URL, err error) {
 	switch {
 	case errors.Is(err, ErrUnresolvable):
