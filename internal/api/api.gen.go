@@ -980,8 +980,29 @@ type Error struct {
 // FeatureFlags Settings of the instance the frontend needs before anybody is signed in, e.g. `registration_enabled`, `email` (accounts confirm their address, passwords reset by email), `email_from` (the address those mails come from), `version`, `changelog` (the newest release with news, see /app/changelog), `sso`, `legal_*`
 type FeatureFlags map[string]string
 
+// FeedPreviewDto defines model for FeedPreviewDto.
+type FeedPreviewDto struct {
+	// FeedUrl The resolved feed address
+	FeedUrl *string `json:"feedUrl,omitempty"`
+
+	// Found False when the URL has no RSS or Atom feed
+	Found bool `json:"found"`
+
+	// Latest Titles of the newest few headlines, for a quick preview
+	Latest *[]string `json:"latest,omitempty"`
+
+	// Title The feed's title, if it has one
+	Title *string `json:"title,omitempty"`
+}
+
 // FetchMetadataRequest defines model for FetchMetadataRequest.
 type FetchMetadataRequest struct {
+	Url string `json:"url"`
+}
+
+// FindFeedRequest defines model for FindFeedRequest.
+type FindFeedRequest struct {
+	// Url A news feed, or a page that links to one
 	Url string `json:"url"`
 }
 
@@ -1811,6 +1832,9 @@ type UpdateCollectionAccessJSONRequestBody = UpdateCollectionAccessDto
 // CreateBookmarkJSONRequestBody defines body for CreateBookmark for application/json ContentType.
 type CreateBookmarkJSONRequestBody = CreateBookmarkDto
 
+// FindBookmarkFeedJSONRequestBody defines body for FindBookmarkFeed for application/json ContentType.
+type FindBookmarkFeedJSONRequestBody = FindFeedRequest
+
 // FetchBookmarkMetadataJSONRequestBody defines body for FetchBookmarkMetadata for application/json ContentType.
 type FetchBookmarkMetadataJSONRequestBody = FetchMetadataRequest
 
@@ -2062,6 +2086,9 @@ type ServerInterface interface {
 	// CreateBookmark Create a bookmark
 	// (POST /v1/collections/{collectionId}/bookmarks)
 	CreateBookmark(ctx echo.Context, collectionId ID) error
+	// FindBookmarkFeed Find the news feed of a URL (a feed, or a page linking to one) without saving anything
+	// (POST /v1/collections/{collectionId}/bookmarks/feed)
+	FindBookmarkFeed(ctx echo.Context, collectionId ID) error
 	// FetchBookmarkMetadata Fetch title, description and other metadata of a URL without saving anything
 	// (POST /v1/collections/{collectionId}/bookmarks/metadata)
 	FetchBookmarkMetadata(ctx echo.Context, collectionId ID) error
@@ -3072,6 +3099,22 @@ func (w *ServerInterfaceWrapper) CreateBookmark(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.CreateBookmark(ctx, collectionId)
+	return err
+}
+
+// FindBookmarkFeed converts echo context to params.
+func (w *ServerInterfaceWrapper) FindBookmarkFeed(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "collectionId" -------------
+	var collectionId ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "collectionId", ctx.Param("collectionId"), &collectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter collectionId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.FindBookmarkFeed(ctx, collectionId)
 	return err
 }
 
@@ -4372,6 +4415,7 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.GET(options.BaseURL+"/v1/collections/:collectionId/bookmarks", wrapper.GetBookmarks, options.OperationMiddlewares["getBookmarks"]...)
 	router.POST(options.BaseURL+"/v1/collections/:collectionId/bookmarks", wrapper.CreateBookmark, options.OperationMiddlewares["createBookmark"]...)
 	router.POST(options.BaseURL+"/v1/collections/:collectionId/bookmarks/metadata", wrapper.FetchBookmarkMetadata, options.OperationMiddlewares["fetchBookmarkMetadata"]...)
+	router.POST(options.BaseURL+"/v1/collections/:collectionId/bookmarks/feed", wrapper.FindBookmarkFeed, options.OperationMiddlewares["findBookmarkFeed"]...)
 	router.GET(options.BaseURL+"/v1/spaces/:spaceId/favorites", wrapper.GetFavorites, options.OperationMiddlewares["getFavorites"]...)
 	router.GET(options.BaseURL+"/v1/spaces/:spaceId/headlines", wrapper.GetSpaceHeadlines, options.OperationMiddlewares["getSpaceHeadlines"]...)
 	router.GET(options.BaseURL+"/v1/bookmarks/:bookmarkId/headlines", wrapper.GetBookmarkHeadlines, options.OperationMiddlewares["getBookmarkHeadlines"]...)

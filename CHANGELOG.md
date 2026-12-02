@@ -7,6 +7,12 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+- **Add a news feed right away:** the quick add (the + on the dashboard) and the *Save a link* page (the
+  bookmarklet and the share menu) now offer the same news-feed option as editing a link, so a card can show the
+  latest headlines from the first moment. A new **Find feed** button next to the feed field looks up the RSS or
+  Atom feed of the address (or, when it is empty, the link itself) and shows its title and newest headlines, so
+  you can tell you picked the right one before saving.
+
 ## v0.39.0 – 2026-12-02
 
 - **Dead link check:** Ragbag now quietly checks your saved links in the background and marks the ones that are

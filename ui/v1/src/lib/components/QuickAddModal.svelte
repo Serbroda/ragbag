@@ -6,6 +6,8 @@
 	import { navigate } from '../router';
 	import { showToast } from '../stores/toast.svelte';
 	import LinkFormFields from './LinkFormFields.svelte';
+	import HeadlinesField from './HeadlinesField.svelte';
+	import { headlineFields, type HeadlineSettings } from '../utils/links';
 	import { flattenTargets, type TreeNode } from './tree';
 
 	/**
@@ -28,6 +30,8 @@
 	let title = $state('');
 	let description = $state('');
 	let tags = $state('');
+	let headlines = $state<HeadlineSettings | null>(null);
+	let feedFound = $state<string | undefined>();
 	let saving = $state(false);
 	let error = $state('');
 	let form = $state<LinkFormFields | null>(null);
@@ -38,6 +42,8 @@
 	export async function show(pastedUrl = '') {
 		url = pastedUrl;
 		title = description = tags = error = '';
+		headlines = null;
+		feedFound = undefined;
 		let remembered: string | null = null;
 		try {
 			remembered = localStorage.getItem(storageKey);
@@ -67,6 +73,7 @@
 						.split(',')
 						.map((tag) => tag.trim())
 						.filter(Boolean),
+					...headlineFields(headlines, url),
 				},
 			});
 			try {
@@ -128,7 +135,9 @@
 				bind:title
 				bind:description
 				bind:tags
+				bind:feed={feedFound}
 			/>
+			<HeadlinesField idPrefix="quick-add" {collectionId} linkUrl={url} bind:headlines found={feedFound} />
 			{#if error}
 				<p class="text-sm text-red-500 dark:text-red-400">{error}</p>
 			{/if}

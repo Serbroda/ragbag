@@ -48,7 +48,9 @@ models/DashboardSectionTypeEnum.ts
 models/DeleteAccountRequest.ts
 models/DiscoverableSpaceDto.ts
 models/DisplayNameDto.ts
+models/FeedPreviewDto.ts
 models/FetchMetadataRequest.ts
+models/FindFeedRequest.ts
 models/HeadlineDto.ts
 models/HeadlinesDto.ts
 models/HealthDto.ts

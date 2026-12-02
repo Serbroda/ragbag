@@ -1000,7 +1000,13 @@
 			bind:tags={newTags}
 			bind:feed={newFeedFound}
 		/>
-		<HeadlinesField idPrefix="add-link" bind:headlines={newHeadlines} found={newFeedFound} />
+		<HeadlinesField
+			idPrefix="add-link"
+			{collectionId}
+			linkUrl={newUrl}
+			bind:headlines={newHeadlines}
+			found={newFeedFound}
+		/>
 		{#if modalError}
 			<p class="text-sm text-red-500 dark:text-red-400">{modalError}</p>
 		{/if}
@@ -1036,7 +1042,13 @@
 			bind:tags={editTags}
 			bind:feed={editFeedFound}
 		/>
-		<HeadlinesField idPrefix="edit-link" bind:headlines={editHeadlines} found={editFeedFound} />
+		<HeadlinesField
+			idPrefix="edit-link"
+			{collectionId}
+			linkUrl={editUrl}
+			bind:headlines={editHeadlines}
+			found={editFeedFound}
+		/>
 		{#if editingBookmark}
 			<PreviewImageField
 				bookmark={editingBookmark}

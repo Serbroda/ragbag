@@ -276,6 +276,45 @@ func matchesFeedFilter(item fetch.FeedItem, words []string) bool {
 	return false
 }
 
+// FindBookmarkFeed resolves a URL to its news feed for the add/edit dialogs, without saving anything: the "Find
+// feed" button next to the feed field, like "Fetch details" for the main URL. Found is false when there is none.
+func (s *Server) FindBookmarkFeed(c echo.Context, collectionID api.ID) error {
+	_, role, err := s.requireCollection(ctxOf(c), s.store, collectionID, currentUser(c), PermRead)
+	if err != nil {
+		return err
+	}
+	if !role.Has(PermCreateBookmarks) && !role.Has(PermEditBookmarks) {
+		return forbidden("Missing permission to add or edit links")
+	}
+	var req api.FindFeedRequest
+	if err := bind(c, &req); err != nil {
+		return err
+	}
+	normalized, err := fetch.NormalizeURL(req.Url)
+	if err != nil {
+		return badRequest("%s", err.Error())
+	}
+	if err := s.limitFetch(c); err != nil {
+		return err
+	}
+	feedURL, feed, err := s.fetch.FindFeed(ctxOf(c), normalized)
+	if err != nil {
+		return c.JSON(http.StatusOK, api.FeedPreviewDto{Found: false})
+	}
+	s.feeds.put(feedURL, feed)
+	// A few of the newest titles, so the user sees what the feed actually carries
+	latest := []string{}
+	for _, item := range feed.Items {
+		if len(latest) == 3 {
+			break
+		}
+		if title := strings.TrimSpace(item.Title); title != "" {
+			latest = append(latest, title)
+		}
+	}
+	return c.JSON(http.StatusOK, api.FeedPreviewDto{Found: true, FeedUrl: &feedURL, Title: nilIfEmpty(feed.Title), Latest: &latest})
+}
+
 // resolveFeed checks a feed address given when saving a link: a feed, or a page linking to one.
 func (s *Server) resolveFeed(c echo.Context, address string) (string, error) {
 	normalized, err := fetch.NormalizeURL(address)

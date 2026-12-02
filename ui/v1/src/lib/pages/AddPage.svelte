@@ -6,6 +6,8 @@
 	import { navigate, route } from '../router';
 	import CenteredScreen from '../components/CenteredScreen.svelte';
 	import LinkFormFields from '../components/LinkFormFields.svelte';
+	import HeadlinesField from '../components/HeadlinesField.svelte';
+	import { headlineFields, type HeadlineSettings } from '../utils/links';
 	import { collectionsToTree, flattenTargets } from '../components/tree';
 	import { lastSpaceId, loadMe, loadSpaces, rememberSpace, session } from '../stores/spaces.svelte';
 
@@ -26,6 +28,8 @@
 	let title = $state(sharedTitle);
 	let description = $state('');
 	let tags = $state('');
+	let headlines = $state<HeadlineSettings | null>(null);
+	let feedFound = $state<string | undefined>();
 	let spaceId = $state('');
 	let collectionId = $state('');
 	let collections = $state<CollectionDto[]>([]);
@@ -82,6 +86,7 @@
 						.split(',')
 						.map((tag) => tag.trim())
 						.filter(Boolean),
+					...headlineFields(headlines, url),
 				},
 			});
 			try {
@@ -120,7 +125,9 @@
 				<Button onclick={done}>{window.opener ? 'Close' : 'Open collection'}</Button>
 				<Button
 					color="alternative"
-					onclick={() => ((saved = null), (url = ''), (title = ''), (description = ''), (tags = ''))}>Add another</Button
+					onclick={() => (
+						(saved = null), (url = ''), (title = ''), (description = ''), (tags = ''), (headlines = null), (feedFound = undefined)
+					)}>Add another</Button
 				>
 			</div>
 		</div>
@@ -156,7 +163,9 @@
 					bind:title
 					bind:description
 					bind:tags
+					bind:feed={feedFound}
 				/>
+				<HeadlinesField idPrefix="add-page" {collectionId} linkUrl={url} bind:headlines found={feedFound} />
 			{:else if spaceId && collections.length === 0}
 				<p class="text-sm text-gray-400">This space has no collections yet.</p>
 			{/if}
