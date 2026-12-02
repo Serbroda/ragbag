@@ -7,6 +7,8 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+## v0.40.0 – 2026-12-02
+
 - **Add a news feed right away:** the quick add (the + on the dashboard) and the *Save a link* page (the
   bookmarklet and the share menu) now offer the same news-feed option as editing a link, so a card can show the
   latest headlines from the first moment. A new **Find feed** button next to the feed field looks up the RSS or
