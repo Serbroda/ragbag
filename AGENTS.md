@@ -145,6 +145,16 @@ describes exactly its own version; ragbag.dev's API reference is synced from it 
   list and the collection tree, `isNew` when listing a collection and `GET /spaces/{id}/news` (the bell in the header); hidden collections
   never count. Listing does not mark anything as seen, `POST /collections/{id}/seen` does (the frontend calls it
   after showing new links).
+- **Dead links** (`internal/server/linkcheck.go`, `internal/store/linkcheck.go`, `link_status`, `LINK_CHECK_ENABLED`,
+  default on): a background job from main (`CheckLinks`) probes each http(s) link roughly once a week
+  (`LINK_CHECK_INTERVAL_MINUTES`) with the SSRF-guarded `fetch.Client.Check` (HEAD, then GET), in small batches with
+  bounded concurrency. A 404/410 is broken at once; a timeout/DNS/5xx only after `brokenThreshold` failures in a
+  row (so a hiccup is not a dead link), and 401/403/429 never count (sites hiding from bots). `link_status.status`
+  is `ok` or `broken`; only a broken link is sent to the frontend (`BookmarkDto.linkStatus` plus `linkHttpStatus`
+  and `linkBrokenSince`), shown as a quiet amber mark on the card for everyone who sees the link. The news bell
+  additionally lists a space's broken links for members with `EDIT_BOOKMARKS` (`GET /spaces/{id}/broken-links`,
+  `hiddenCollections` applied), who are the ones that can fix them. Nothing of a checked page is stored beyond the
+  last status; `link_status` is backed up (`since` 27).
 - **Reactions** come from a fixed set of emojis (`reactionEmojis`, mirrored in `Reactions.svelte`); everybody who
   can read a link may react. There are deliberately no comments (nothing to moderate).
 - **Avatars of others** show only where a person is the answer to "who?": who added the news (`NewsBell.svelte`),

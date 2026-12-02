@@ -1810,6 +1810,34 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/spaces/{spaceId}/broken-links:
+    get:
+      summary: Links the checker found broken, for members who may fix them
+      operationId: getSpaceBrokenLinks
+      tags:
+        - Space
+      security:
+        - bearerAuth: [ ]
+      parameters:
+        - in: path
+          name: spaceId
+          required: true
+          schema:
+            $ref: '#/components/schemas/ID'
+      responses:
+        '200':
+          description: Broken links of the space, the most recently broken first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BrokenLinkDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /v1/spaces/{spaceId}/seen:
     post:
       summary: Mark everything in the space as seen by the current user
@@ -4777,6 +4805,18 @@ components:
           description: >
             Added by another member since the current user last looked at the collection; only set when listing
             a collection
+        linkStatus:
+          type: string
+          description: >
+            Set to "broken" when the background link checker found the URL gone or unreachable; absent otherwise
+            (reachable, bot-protected, or not checked yet)
+        linkHttpStatus:
+          type: integer
+          description: Last HTTP status of a broken link (0 for a network or DNS error)
+        linkBrokenSince:
+          type: string
+          format: date-time
+          description: When a broken link first turned broken
         reactions:
           type: array
           items:
@@ -5048,6 +5088,29 @@ components:
         - addedBy
         - people
         - latestAt
+
+    BrokenLinkDto:
+      description: A link the background checker found broken, for the news bell of members who may fix it
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        collectionId:
+          $ref: '#/components/schemas/ID'
+        url:
+          type: string
+        title:
+          type: string
+        httpStatus:
+          type: integer
+          description: Last HTTP status (0 for a network or DNS error)
+        brokenSince:
+          type: string
+          format: date-time
+      required:
+        - id
+        - collectionId
+        - url
+        - brokenSince
 
     SpaceBarDto:
       description: >

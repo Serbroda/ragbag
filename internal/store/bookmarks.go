@@ -29,14 +29,19 @@ type Bookmark struct {
 	// News feed whose latest headlines the card shows, optionally only those containing a filter word
 	FeedURL    *string `db:"feed_url"`
 	FeedFilter *string `db:"feed_filter"`
+	// Link liveness from the background checker: LinkStatus is "ok", "broken" or nil (never checked yet)
+	LinkStatus      *string    `db:"link_status"`
+	LinkHTTPStatus  *int       `db:"link_http_status"`
+	LinkBrokenSince *time.Time `db:"link_broken_since"`
 }
 
 const (
 	bookmarkColumns = `b.id, b.collection_id, c.space_id, b.url, b.title, b.description, b.og_image, b.favicon,
 		b.canonical, b.created_by, ` + shownName + ` AS created_by_name, b.created_at, b.updated_at, b.image_id, b.image_url,
-		b.image_hidden, b.feed_url, b.feed_filter`
-	// Links in the trash are left out of every query that uses these joins
-	bookmarkJoins  = ` JOIN collections c ON c.id = b.collection_id AND b.deleted_at IS NULL JOIN users u ON u.id = b.created_by`
+		b.image_hidden, b.feed_url, b.feed_filter,
+		lst.status AS link_status, lst.http_status AS link_http_status, lst.broken_since AS link_broken_since`
+	// Links in the trash are left out of every query that uses these joins; link_status is optional (left join)
+	bookmarkJoins  = ` JOIN collections c ON c.id = b.collection_id AND b.deleted_at IS NULL JOIN users u ON u.id = b.created_by LEFT JOIN link_status lst ON lst.bookmark_id = b.id`
 	bookmarkSelect = `SELECT ` + bookmarkColumns + ` FROM bookmarks b` + bookmarkJoins
 )
 

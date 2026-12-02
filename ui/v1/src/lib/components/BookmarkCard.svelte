@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { BookmarkDto } from 'ragbag-frontend-sdk';
 	import { getContext, type Snippet } from 'svelte';
-	import { FolderOutline, LinkOutline } from 'flowbite-svelte-icons';
+	import { ExclamationCircleOutline, FolderOutline, LinkOutline } from 'flowbite-svelte-icons';
 	import { colorFor, getDomain, safeUrl, timeAgo } from '../utils/format';
 	import { previewImage } from '../utils/links';
 	import { preferences, type LinkView } from '../stores/preferences.svelte';
@@ -116,6 +116,14 @@
 	/** The image whose loading finished; until then its place pulses. */
 	let loadedImage = $state<string | undefined>();
 	const domain = $derived(getDomain(bookmark.url));
+
+	/** The tooltip for a link the checker found broken: why, and since when. */
+	function brokenTitle(b: BookmarkDto): string {
+		const code = b.linkHttpStatus ?? 0;
+		const reason = code === 404 || code === 410 ? `gone (${code})` : code > 0 ? `unreachable (${code})` : 'unreachable';
+		const since = b.linkBrokenSince ? `, since ${timeAgo(b.linkBrokenSince)}` : '';
+		return `This link looks ${reason}${since}. Checked automatically.`;
+	}
 </script>
 
 {#snippet faviconIcon(size: string)}
@@ -221,6 +229,19 @@
 	{/if}
 {/snippet}
 
+<!-- A quiet warning on a link the checker found broken; lifted above the title link so its tooltip shows -->
+{#snippet brokenMark()}
+	{#if bookmark.linkStatus === 'broken'}
+		<span
+			class="relative z-10 inline-flex shrink-0 items-center text-amber-600 dark:text-amber-500"
+			title={brokenTitle(bookmark)}
+		>
+			<ExclamationCircleOutline class="h-4 w-4" />
+			<span class="sr-only">Link looks broken</span>
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet tags(limit: number)}
 	{#each (bookmark.tags ?? []).slice(0, limit) as tag (tag)}
 		<!-- Lifted above the title link that covers the card -->
@@ -256,7 +277,7 @@
 		{@render lead('h-5 w-5')}
 		<div class="min-w-0 flex-1">
 			<p class="flex min-w-0 items-center gap-2 text-sm">
-				{@render newBadge()}<span class="truncate">{@render titleLink('font-medium')}</span>
+				{@render newBadge()}{@render brokenMark()}<span class="truncate">{@render titleLink('font-medium')}</span>
 			</p>
 			<p class="truncate text-xs text-gray-500">
 				{getDomain(bookmark.url)}
@@ -336,6 +357,7 @@
 				{@render lead('h-4 w-4')}
 				<span class="truncate">{getDomain(bookmark.url)}</span>
 				{@render newBadge()}
+				{@render brokenMark()}
 			</div>
 
 			{@render titleLink('line-clamp-2 font-semibold leading-snug')}

@@ -36,11 +36,13 @@ func TestMain(m *testing.M) {
 // env is a running server with its own empty database: a SQLite file, or a fresh PostgreSQL schema when
 // RAGBAG_TEST_POSTGRES is set (e.g. postgres://postgres:test@localhost:15432/ragbag?sslmode=disable).
 type env struct {
-	t   *testing.T
-	url string
-	srv *server.Server
-	db  *sqlx.DB
-	cfg config.Config
+	t       *testing.T
+	url     string
+	srv     *server.Server
+	db      *sqlx.DB
+	dialect db.Dialect
+	store   *store.Store
+	cfg     config.Config
 }
 
 type session struct {
@@ -78,7 +80,8 @@ func startEnv(t *testing.T, databaseURL string, seed bool, options ...func(*conf
 	for _, option := range options {
 		option(&cfg)
 	}
-	srv, err := server.New(cfg, store.New(database, dialect), "test")
+	st := store.New(database, dialect)
+	srv, err := server.New(cfg, st, "test")
 	require.NoError(t, err)
 	if seed {
 		require.NoError(t, srv.SeedDemo(ctx))
@@ -87,7 +90,7 @@ func startEnv(t *testing.T, databaseURL string, seed bool, options ...func(*conf
 	frontend := fstest.MapFS{"index.html": {Data: []byte("<html><head><title>Ragbag</title></head><body></body></html>")}}
 	httpServer := httptest.NewServer(srv.Handler(frontend))
 	t.Cleanup(httpServer.Close)
-	return &env{t: t, url: httpServer.URL, srv: srv, db: database, cfg: cfg}
+	return &env{t: t, url: httpServer.URL, srv: srv, db: database, dialect: dialect, store: st, cfg: cfg}
 }
 
 func postgresSchema(t *testing.T, base string) string {

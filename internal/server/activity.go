@@ -103,6 +103,33 @@ func (s *Server) GetSpaceNews(c echo.Context, spaceID api.ID) error {
 	return c.JSON(http.StatusOK, result)
 }
 
+// maxBrokenLinksListed keeps the news bell's broken-links list short; the collections hold the full picture.
+const maxBrokenLinksListed = 50
+
+// GetSpaceBrokenLinks lists the space's broken links for a member who may fix them (EDIT_BOOKMARKS), leaving out
+// the collections hidden from that member. The cards carry the same mark for everyone; this is the actionable
+// overview behind the news bell.
+func (s *Server) GetSpaceBrokenLinks(c echo.Context, spaceID api.ID) error {
+	if _, err := s.requireSpace(ctxOf(c), s.store, spaceID, currentUser(c), PermEditBookmarks); err != nil {
+		return err
+	}
+	hidden, err := s.hiddenCollections(ctxOf(c), s.store, spaceID, currentUser(c))
+	if err != nil {
+		return err
+	}
+	links, err := s.store.BrokenLinks(ctxOf(c), spaceID, keys(hidden), maxBrokenLinksListed)
+	if err != nil {
+		return err
+	}
+	result := []api.BrokenLinkDto{}
+	for _, link := range links {
+		httpStatus := link.HTTPStatus
+		result = append(result, api.BrokenLinkDto{Id: link.ID, CollectionId: link.CollectionID, Url: link.URL,
+			Title: link.Title, HttpStatus: &httpStatus, BrokenSince: link.BrokenSince})
+	}
+	return c.JSON(http.StatusOK, result)
+}
+
 // --- Reactions ---
 
 // reactionEmojis is the fixed set to react with (no free choice, so there is nothing to moderate). The

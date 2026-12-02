@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { SpaceApi } from 'ragbag-frontend-sdk';
-	import type { CollectionNewsDto } from 'ragbag-frontend-sdk';
+	import type { BrokenLinkDto, CollectionNewsDto } from 'ragbag-frontend-sdk';
 	import { getContext, untrack } from 'svelte';
-	import { BellOutline } from 'flowbite-svelte-icons';
+	import { BellOutline, ExclamationCircleOutline } from 'flowbite-svelte-icons';
 	import { apiConfig } from '../api/client';
 	import { p } from '../router';
 	import { session } from '../stores/spaces.svelte';
-	import { timeAgo } from '../utils/format';
+	import { getDomain, timeAgo } from '../utils/format';
 	import AvatarStack from './AvatarStack.svelte';
 
-	/** Bell in the header: "3 new links in Japan 2027 · by lena", what others added since the user last looked. */
+	/** Bell in the header: "3 new links in Japan 2027 · by lena", what others added since the user last looked,
+	 * and — for members who may edit links — the links the checker found broken. */
 	let { spaceId }: { spaceId: string } = $props();
 
 	const collectionName = getContext<((id: string) => string | undefined) | undefined>('collection-name');
@@ -18,13 +19,20 @@
 
 	let open = $state(false);
 	let news = $state<CollectionNewsDto[]>([]);
+	let brokenLinks = $state<BrokenLinkDto[]>([]);
 	let marking = $state(false);
+
+	// Only members who may fix links see the broken-links list (and the server enforces it too)
+	const canEditLinks = $derived(
+		session.spaces.find((space) => space.id === spaceId)?.permissions?.includes('EDIT_BOOKMARKS') ?? false,
+	);
 
 	// The space list is polled; reload when the space changes or its number of new links does
 	const newCount = $derived(session.spaces.find((space) => space.id === spaceId)?.newCount ?? 0);
 	$effect(() => {
 		const id = spaceId;
 		newCount;
+		canEditLinks;
 		untrack(() => load(id));
 	});
 
@@ -34,6 +42,16 @@
 			if (id === spaceId) news = loaded;
 		} catch {
 			news = [];
+		}
+		if (!canEditLinks) {
+			brokenLinks = [];
+			return;
+		}
+		try {
+			const loaded = await new SpaceApi(apiConfig()).getSpaceBrokenLinks({ spaceId: id });
+			if (id === spaceId) brokenLinks = loaded;
+		} catch {
+			brokenLinks = [];
 		}
 	}
 
@@ -58,7 +76,11 @@
 		type="button"
 		class="relative rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
 		title="What's new"
-		aria-label={newCount > 0 ? `What's new: ${newCount} new links` : "What's new"}
+		aria-label={newCount > 0
+			? `What's new: ${newCount} new links`
+			: brokenLinks.length > 0
+				? `What's new: ${brokenLinks.length} broken links`
+				: "What's new"}
 		aria-haspopup="dialog"
 		aria-expanded={open}
 		onclick={(e) => {
@@ -73,6 +95,9 @@
 			>
 				{newCount > 99 ? '99+' : newCount}
 			</span>
+		{:else if brokenLinks.length > 0}
+			<!-- No new links, but there are broken ones to fix: a quiet amber dot -->
+			<span class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-gray-900"></span>
 		{/if}
 	</button>
 
@@ -127,6 +152,39 @@
 									</span>
 									<span class="block truncate text-xs opacity-70">
 										by {item.addedBy.join(', ')} · {timeAgo(item.latestAt)}
+									</span>
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			{#if brokenLinks.length > 0}
+				<div class="mt-1.5 border-t border-white/10 px-2 pb-1 pt-2">
+					<p class="text-xs font-semibold uppercase tracking-wider text-amber-400">
+						Broken links ({brokenLinks.length})
+					</p>
+				</div>
+				<ul class="max-h-64 overflow-y-auto">
+					{#each brokenLinks as link (link.id)}
+						<li>
+							<a
+								href={p('/space/:spaceId/collections/:collectionId', {
+									params: { spaceId, collectionId: link.collectionId },
+								})}
+								class="group flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-primary-500 hover:text-white"
+								onclick={() => (open = false)}
+							>
+								<ExclamationCircleOutline class="h-5 w-5 shrink-0 text-amber-500 group-hover:text-white" />
+								<span class="min-w-0 flex-1">
+									<span class="block truncate font-medium">{link.title || link.url}</span>
+									<span class="block truncate text-xs opacity-70">
+										{getDomain(link.url)}
+										{#if link.httpStatus && link.httpStatus > 0}· {link.httpStatus === 404 || link.httpStatus === 410
+												? 'gone'
+												: 'unreachable'} ({link.httpStatus}){/if}
+										· {timeAgo(link.brokenSince)}
 									</span>
 								</span>
 							</a>

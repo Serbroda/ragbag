@@ -25,6 +25,7 @@ models/BackupsDto.ts
 models/BlockUserRequest.ts
 models/BookmarkDto.ts
 models/BookmarkMetadataDto.ts
+models/BrokenLinkDto.ts
 models/ChangePasswordRequest.ts
 models/ChangeTermsRequest.ts
 models/ChangelogDto.ts

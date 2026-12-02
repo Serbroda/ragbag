@@ -14,6 +14,11 @@
 
 import * as runtime from '../runtime';
 import {
+    type BrokenLinkDto,
+    BrokenLinkDtoFromJSON,
+    BrokenLinkDtoToJSON,
+} from '../models/BrokenLinkDto';
+import {
     type CollectionNewsDto,
     CollectionNewsDtoFromJSON,
     CollectionNewsDtoToJSON,
@@ -103,6 +108,13 @@ export interface DiscoverSpacesRequest {
 }
 
 export interface GetSpaceRequest {
+    /**
+     * 
+     */
+    spaceId: string;
+}
+
+export interface GetSpaceBrokenLinksRequest {
     /**
      * 
      */
@@ -536,6 +548,59 @@ export class SpaceApi extends runtime.BaseAPI {
      */
     async getSpace(requestParameters: GetSpaceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SpaceDto> {
         const response = await this.getSpaceRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getSpaceBrokenLinks without sending the request
+     */
+    async getSpaceBrokenLinksRequestOpts(requestParameters: GetSpaceBrokenLinksRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['spaceId'] == null) {
+            throw new runtime.RequiredError(
+                'spaceId',
+                'Required parameter "spaceId" was null or undefined when calling getSpaceBrokenLinks().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/v1/spaces/{spaceId}/broken-links`;
+        urlPath = urlPath.replace('{spaceId}', encodeURIComponent(String(requestParameters['spaceId'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Links the checker found broken, for members who may fix them
+     */
+    async getSpaceBrokenLinksRaw(requestParameters: GetSpaceBrokenLinksRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<BrokenLinkDto>>> {
+        const requestOptions = await this.getSpaceBrokenLinksRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(BrokenLinkDtoFromJSON));
+    }
+
+    /**
+     * Links the checker found broken, for members who may fix them
+     */
+    async getSpaceBrokenLinks(requestParameters: GetSpaceBrokenLinksRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<BrokenLinkDto>> {
+        const response = await this.getSpaceBrokenLinksRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

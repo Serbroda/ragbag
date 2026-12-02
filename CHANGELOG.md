@@ -7,6 +7,19 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+- **Dead link check:** Ragbag now quietly checks your saved links in the background and marks the ones that are
+  gone (a removed page) or no longer reachable. A broken link shows a small amber warning on its card, and the
+  bell in the header lists the broken links of a space for members who can edit them, so they are easy to find
+  and fix. Links a site just hides from bots (a login wall, a rate limit) are not mistaken for broken, and a link
+  is only flagged after it has really failed a few checks in a row.
+
+### For self-hosters
+
+- The link check runs inside the server (no extra service) and rechecks each link about once a week. It is on by
+  default; set `LINK_CHECK_ENABLED=false` if you would rather the instance not contact every bookmarked site, or
+  `LINK_CHECK_INTERVAL_MINUTES` to change how often links are rechecked. Nothing about the checked pages is stored
+  beyond the last status.
+
 ## v0.38.2 – 2026-12-01
 
 ### For self-hosters
