@@ -504,6 +504,7 @@ func (s *Server) GetAdminOverview(c echo.Context) error {
 			LegalTerms: ptr(s.legalLink("terms")), BackupKeep: &s.cfg.Backups.Keep,
 			LogAnonymizeIp: &s.cfg.AnonymizeIPs, LogFile: &s.cfg.Log.File, LogMaxAgeDays: &s.cfg.Log.MaxAgeDays,
 			LastBackupAt: lastBackup, Plans: &s.cfg.Plans.Enabled, ProQuotas: &pro,
-			SupportUrl: &s.cfg.SupportURL},
+			SupportUrl: &s.cfg.SupportURL, AdminTwoFactor: &s.cfg.AdminTwoFactor.Required,
+			AdminTwoFactorGraceDays: ptr(int(s.cfg.AdminTwoFactor.Grace / (24 * time.Hour)))},
 	})
 }

@@ -63,7 +63,7 @@
 			setup = null;
 			active = false;
 			code = '';
-			if (session.me) session.me = { ...session.me, twoFactor: true };
+			session.me = await userApi.me();
 		}, 'Failed to turn on two-factor authentication.');
 	}
 
@@ -74,7 +74,7 @@
 			password = code = '';
 			active = false;
 			recoveryCodes = null;
-			if (session.me) session.me = { ...session.me, twoFactor: false };
+			session.me = await userApi.me();
 			showToast('Two-factor authentication is off.');
 		}, 'Failed to turn off two-factor authentication.');
 	}
@@ -88,6 +88,15 @@
 	/** While codes or the QR code are shown the row stays open, whatever the button did. */
 	const expanded = $derived(active || !!setup || !!recoveryCodes);
 
+	/** Instance admins may have to turn it on (UserDto.twoFactorDueAt) */
+	const required = $derived.by(() => {
+		const due = session.me?.twoFactorDueAt;
+		if (!due) return '';
+		return due.getTime() <= Date.now()
+			? ' Instance admins need it: the admin page is closed until it is on.'
+			: ` Instance admins need it: turn it on by ${due.toLocaleDateString(undefined, { dateStyle: 'long' })}, afterwards the admin page is closed until you do.`;
+	});
+
 	async function copyCodes() {
 		showToast((await copyText((recoveryCodes ?? []).join('\n'))) ? 'Recovery codes copied' : 'Could not copy the codes');
 	}
@@ -99,7 +108,7 @@
 	tone={enabled ? 'good' : 'neutral'}
 	description={enabled
 		? 'Signing in needs your password and the code of your authenticator app.'
-		: 'Sign in with your password and a code from an authenticator app on your phone (Aegis, Google Authenticator, 1Password, Bitwarden, …). Nobody gets in with your password alone.'}
+		: 'Sign in with your password and a code from an authenticator app on your phone (Aegis, Google Authenticator, 1Password, Bitwarden, …). Nobody gets in with your password alone.' + required}
 	action={enabled ? 'Turn off…' : 'Set up…'}
 	bind:open={() => expanded, (value) => (active = value)}
 >

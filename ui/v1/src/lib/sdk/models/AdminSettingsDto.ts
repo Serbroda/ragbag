@@ -108,6 +108,14 @@ export interface AdminSettingsDto {
      */
     supportUrl?: string;
     /**
+     * ADMIN_2FA_REQUIRED, instance admins need two-factor authentication
+     */
+    adminTwoFactor?: boolean;
+    /**
+     * ADMIN_2FA_GRACE_DAYS, the days an admin has to set it up
+     */
+    adminTwoFactorGraceDays?: number;
+    /**
      * 
      */
     proQuotas?: QuotasDto;
@@ -160,6 +168,8 @@ export function AdminSettingsDtoFromJSONTyped(json: any, ignoreDiscriminator: bo
         'logMaxAgeDays': json['logMaxAgeDays'] == null ? undefined : json['logMaxAgeDays'],
         'plans': json['plans'] == null ? undefined : json['plans'],
         'supportUrl': json['supportUrl'] == null ? undefined : json['supportUrl'],
+        'adminTwoFactor': json['adminTwoFactor'] == null ? undefined : json['adminTwoFactor'],
+        'adminTwoFactorGraceDays': json['adminTwoFactorGraceDays'] == null ? undefined : json['adminTwoFactorGraceDays'],
         'proQuotas': json['proQuotas'] == null ? undefined : QuotasDtoFromJSON(json['proQuotas']),
     };
 }
@@ -195,6 +205,8 @@ export function AdminSettingsDtoToJSONTyped(value?: AdminSettingsDto | null, ign
         'logMaxAgeDays': value['logMaxAgeDays'],
         'plans': value['plans'],
         'supportUrl': value['supportUrl'],
+        'adminTwoFactor': value['adminTwoFactor'],
+        'adminTwoFactorGraceDays': value['adminTwoFactorGraceDays'],
         'proQuotas': QuotasDtoToJSON(value['proQuotas']),
     };
 }

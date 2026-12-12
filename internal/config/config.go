@@ -45,6 +45,8 @@ type Config struct {
 	LegalURLs map[string]string
 	// OIDC is the single sign-on provider, used when OIDC.Issuer is set
 	OIDC OIDC
+	// AdminTwoFactor makes instance admins use two-factor authentication
+	AdminTwoFactor AdminTwoFactor
 	// SupportURL is a donation page (Ko-fi & co.) linked in the app; donations unlock nothing
 	SupportURL string
 	Backups    Backups
@@ -76,6 +78,15 @@ type Backups struct {
 	Dir      string
 	Keep     int
 	Interval time.Duration
+}
+
+// AdminTwoFactor: with Required (ADMIN_2FA_REQUIRED) instance admins need two-factor authentication for
+// everything only admins may do. An admin without it gets Grace (ADMIN_2FA_GRACE_DAYS, a week by default, 0 for
+// none) from the first time the server sees them to set it up, reminded all along; afterwards the admin page
+// stays closed until it is on. Accounts without a password (single sign-on only) are left to their provider.
+type AdminTwoFactor struct {
+	Required bool
+	Grace    time.Duration
 }
 
 // LinkCheck probes every bookmarked URL in the background and flags the ones that are gone or unreachable
@@ -172,6 +183,14 @@ func Load() (Config, error) {
 	}
 	if cfg.LinkCheck.Interval < time.Minute {
 		return cfg, errors.New("LINK_CHECK_INTERVAL_MINUTES must be at least 1")
+	}
+	graceDays := envInt("ADMIN_2FA_GRACE_DAYS", 7)
+	if graceDays < 0 {
+		return cfg, errors.New("ADMIN_2FA_GRACE_DAYS must not be negative")
+	}
+	cfg.AdminTwoFactor = AdminTwoFactor{
+		Required: envBool("ADMIN_2FA_REQUIRED", false),
+		Grace:    time.Duration(graceDays) * 24 * time.Hour,
 	}
 	cfg.LegalURLs = map[string]string{}
 	for page, key := range map[string]string{"imprint": "IMPRINT_URL", "privacy": "PRIVACY_URL", "terms": "TERMS_URL"} {

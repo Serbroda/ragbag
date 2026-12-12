@@ -26,6 +26,8 @@
 	let allowed = $state<boolean | null>(null);
 	let overview = $state<AdminOverviewDto | null>(null);
 	let error = $state('');
+	/** The admin's time to turn on two-factor authentication is over (ADMIN_2FA_REQUIRED): the server answers 403 */
+	const locked = $derived(!!session.me?.twoFactorDueAt && session.me.twoFactorDueAt.getTime() <= Date.now());
 	let downloading = $state(false);
 	let creating = $state(false);
 	let backups = $state<BackupsDto | null>(null);
@@ -40,7 +42,7 @@
 	loadMe()
 		.then((me) => {
 			allowed = !!me.instanceAdmin;
-			if (allowed) loadOverview();
+			if (allowed && !locked) loadOverview();
 		})
 		.catch(async (err) => {
 			allowed = false;
@@ -205,6 +207,15 @@
 					{error || 'Admins are the accounts listed in ADMIN_USERS.'}
 				</p>
 			</div>
+		{:else if locked}
+			<div class="mx-auto mt-16 max-w-md text-center">
+				<p class="text-lg font-semibold">Turn on two-factor authentication</p>
+				<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+					This Ragbag asks its admins for it. The admin page is closed until yours is on; everything else works
+					as before.
+				</p>
+				<Button class="mt-5" href={p('/settings/:tab', { params: { tab: 'security' } })}>Open the settings</Button>
+			</div>
 		{:else}
 			<div class="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-800" role="tablist">
 				{#each TABS as item (item.value)}
@@ -316,6 +327,7 @@
 							['Rate limits (RATE_LIMIT_ENABLED)', s.rateLimits ? 'on' : 'off', s.rateLimits ? '' : 'Turn them on for a public instance'],
 							['Own network (ALLOW_PRIVATE_HOSTS)', s.allowPrivateHosts ? 'allowed' : 'refused', s.allowPrivateHosts && s.registrationOpen ? 'With open registration, anybody can make the server load addresses of your network' : ''],
 							['Admins (ADMIN_USERS)', s.adminUsers.length ? s.adminUsers.join(', ') : 'the account created on the first start', ''],
+							['Two-factor authentication of admins (ADMIN_2FA_REQUIRED)', s.adminTwoFactor ? `required, ${s.adminTwoFactorGraceDays ? `${s.adminTwoFactorGraceDays} day${s.adminTwoFactorGraceDays === 1 ? '' : 's'} to set it up` : 'at once'}` : 'up to each admin', ''],
 							['Legal pages (DATA_DIR/legal, *_URL)', legalSummary(s), legalWarning(s)],
 							['Backups (BACKUP_KEEP)', s.backupKeep ? `the newest ${s.backupKeep} kept${s.lastBackupAt ? `, last ${s.lastBackupAt.toLocaleString()}` : ', none yet'}` : 'off', s.backupKeep ? '' : 'Without them, a broken disk or a mistake loses everything'],
 							['Logs (LOG_*)', `${s.logFile || 'stdout'}${s.logFile ? `, deleted after ${s.logMaxAgeDays} days` : ' (kept by journald or docker)'}${s.logAnonymizeIp ? ', IP addresses shortened' : ''}`, ''],

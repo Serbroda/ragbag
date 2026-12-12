@@ -65,6 +65,10 @@ It is a single Go binary with an embedded **Svelte** frontend, running on **SQLi
 - **Two-factor authentication** with any authenticator app (TOTP), turned on and off by each user in their
   settings; ten recovery codes for a lost phone. Password reset links never get around it. Who lost app and codes
   is helped by an admin (*Reset 2FA* in the accounts list), an admin by `ragbag reset-2fa <username>` on the server.
+  With **`ADMIN_2FA_REQUIRED=true`** admins have to use it: an admin without it is reminded for
+  `ADMIN_2FA_GRACE_DAYS` (a week, counted from their next visit), then the admin page and everything behind it
+  stay closed until it is on. Their own links and spaces keep working, so nobody is locked out, and turning it
+  off later closes the admin page again at once. Admins without a password (single sign-on only) are exempt.
 - **Single sign-on** with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID, Google, …), next
   to passwords or instead of them (see [Single sign-on](#single-sign-on)).
 - **API tokens** for scripts, shortcuts and apps, read only or read & write, created and revoked in the settings
@@ -203,6 +207,7 @@ Everything is configured with environment variables. For local runs the server a
 | `DATABASE_URL`          | `sqlite:<file>` or `postgres://user:password@host:5432/db?sslmode=disable` | `sqlite:data/ragbag.db` (Docker: `/data/ragbag.db`) |
 | `RAGBAG_ADDR`           | HTTP address                                                         | `:8080`                 |
 | `ADMIN_USERS`           | Comma-separated usernames that may manage all users and download backups; the first start creates the first of them | – (the account created on the first start) |
+| `ADMIN_2FA_REQUIRED`, `ADMIN_2FA_GRACE_DAYS` | Admins need two-factor authentication for everything only admins may do; the days they get to set it up (see *Accounts*) | `false`, `7` |
 | `DATA_DIR`              | Where the first start puts `initial-admin-password`; legal pages in `legal/` | the SQLite file's directory, systemd's state directory, else `data` (Docker: `/data`) |
 | `REGISTRATION_ENABLED`  | Whether anybody can register; when off, only with an admin's invite  | `true`                  |
 | `RATE_LIMIT_ENABLED`    | Rate limits against password guessing, bot sign-ups and floods (see below) | `true`       |

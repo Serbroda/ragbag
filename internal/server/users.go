@@ -57,7 +57,10 @@ func (s *Server) meView(c echo.Context, user *store.User, hasPin bool) error {
 	if err := s.termsOfMe(c, user, &dto); err != nil {
 		return err
 	}
-	if *dto.InstanceAdmin {
+	if dto.TwoFactorDueAt, err = s.adminTwoFactorDue(c, user, twoFactor); err != nil {
+		return err
+	}
+	if *dto.InstanceAdmin && !adminLocked(dto.TwoFactorDueAt) {
 		open, err := s.store.CountOpenReports(ctxOf(c))
 		if err != nil {
 			return err

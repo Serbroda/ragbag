@@ -51,6 +51,7 @@ docker compose -f docker-compose.postgres.yaml up -d --build   # app + PostgreSQ
 Configuration is via environment variables (`internal/config`, documented in `.env.example`; for local
 development the server also reads `.env.local` and `.env` from the working directory, real variables win): `DATABASE_URL`
 (`sqlite:<path>` or `postgres://…`), `JWT_SECRET` (required, also locally), `ADMIN_USERS`,
+`ADMIN_2FA_REQUIRED`, `ADMIN_2FA_GRACE_DAYS`,
 `REGISTRATION_ENABLED`, `RATE_LIMIT_ENABLED`, `QUOTA_*`, `PLANS_ENABLED`, `PLANS_FREE_API_TOKENS`, `SUPPORT_URL`, `SMTP_*`, `PUBLIC_URL`, `DATA_DIR`, `IMPRINT_URL`/`PRIVACY_URL`/`TERMS_URL`, `BACKUP_*`, `LOG_MAX_AGE_DAYS`, `LOG_ANONYMIZE_IP`, `ALLOW_PRIVATE_HOSTS`, `SECURE_COOKIE`, `CORS_ALLOWED_ORIGINS`, `LOG_LEVEL`, `LOG_FILE`
 (rotating, `internal/logging`), `LOG_FORMAT`. Values that still look like
 `${…}` (podman-compose not interpolating an empty default) are ignored with a warning. `docker/entrypoint.sh` starts
@@ -280,6 +281,14 @@ describes exactly its own version; ragbag.dev's API reference is synced from it 
   `JWT_SECRET` only recovery codes work. Reset links sign nobody in, so they never bypass it; admins reset it
   (`DELETE /admin/users/{id}/two-factor`), `ragbag reset-2fa <username>` is the way back in for an admin. The QR
   code is drawn in the browser (`QrCode.svelte`, `qrcode-generator` loaded on demand).
+- **Two-factor authentication for admins** (`config.AdminTwoFactor`, `ADMIN_2FA_REQUIRED`, off by default;
+  `adminTwoFactorDue` in `auth.go`): `requireInstanceAdmin` answers 403 for an admin without TOTP once
+  `users.totp_required_at` has passed; nothing else of the account is closed, so there is no way to lock oneself
+  out. The first request that sees such an admin (`GET /users/me` or an admin endpoint) sets it to now plus
+  `ADMIN_2FA_GRACE_DAYS` (7), for an admin who already has TOTP to now, and it is never moved: turning TOTP off,
+  a reset or leaving and returning to `ADMIN_USERS` gives no new time. Exempt are accounts without a password
+  (single sign-on only) and the setup admin until the initial password is replaced. `UserDto.twoFactorDueAt`
+  feeds `AdminTwoFactorNotice.svelte` (closing hides it until the next login or a load 12 hours later, permanent once due) and the closed `/admin`.
 - **Discord webhook** (`webhooks.go`, `spaces.discord_webhook_url`, `DiscordWebhookSettings.svelte`): one per
   space, set by members with `EDIT_SPACE` (`/spaces/{id}/webhook`, `…/test`); `CreateBookmark` calls
   `announceLink`, which posts an embed in the background (its "Collection" field links to the collection in
