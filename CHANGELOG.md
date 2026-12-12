@@ -7,6 +7,8 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+## v0.41.0 – 2026-12-12
+
 ### For self-hosters
 
 - **Two-factor authentication for admins:** with `ADMIN_2FA_REQUIRED=true` everything only instance admins may
