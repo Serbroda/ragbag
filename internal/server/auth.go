@@ -457,7 +457,49 @@ func (s *Server) requireInstanceAdmin(c echo.Context) error {
 	if !s.isAdmin(user) {
 		return forbidden("Only instance admins (ADMIN_USERS) may do this")
 	}
+	state, err := s.store.TwoFactorState(ctxOf(c), user.ID)
+	if err != nil {
+		return err
+	}
+	due, err := s.adminTwoFactorDue(c, user, state)
+	if err != nil {
+		return err
+	}
+	if adminLocked(due) {
+		return forbidden("Instance admins need two-factor authentication: turn it on in your settings (Security)")
+	}
 	return nil
+}
+
+// adminTwoFactorDue is when the admin has to have two-factor authentication at the latest (ADMIN_2FA_REQUIRED):
+// nil when nothing is asked of this account (no admin, already on, single sign-on only, still in the setup).
+// The first call for an admin starts their time to set it up; for one who already has it on that time is over
+// at once, so turning it off or having it reset closes the admin page until it is on again.
+func (s *Server) adminTwoFactorDue(c echo.Context, user *store.User, state *store.TwoFactor) (*time.Time, error) {
+	if !s.cfg.AdminTwoFactor.Required || !s.isAdmin(user) || user.PasswordHash == "" || user.MustChangePassword {
+		return nil, nil
+	}
+	due := state.RequiredAt
+	if due == nil {
+		from := time.Now()
+		if state.EnabledAt == nil {
+			from = from.Add(s.cfg.AdminTwoFactor.Grace)
+		}
+		stored, err := s.store.RequireTwoFactorFrom(ctxOf(c), user.ID, from)
+		if err != nil {
+			return nil, err
+		}
+		due = &stored
+	}
+	if state.EnabledAt != nil {
+		return nil, nil
+	}
+	return due, nil
+}
+
+// adminLocked: the time to set up two-factor authentication is over, the powers of an admin are closed.
+func adminLocked(due *time.Time) bool {
+	return due != nil && !time.Now().Before(*due)
 }
 
 func randomToken() string {

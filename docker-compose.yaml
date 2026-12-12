@@ -51,6 +51,8 @@ services:
       # The first start creates the first of them (or "admin") with a random password, see
       # docker compose exec app cat /data/initial-admin-password
       ADMIN_USERS: ${ADMIN_USERS:-}
+      ADMIN_2FA_REQUIRED: ${ADMIN_2FA_REQUIRED:-false}
+      ADMIN_2FA_GRACE_DAYS: ${ADMIN_2FA_GRACE_DAYS:-7}
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # The refresh cookie is marked Secure automatically when Ragbag is reached via HTTPS, also behind a

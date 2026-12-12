@@ -3809,6 +3809,12 @@ components:
         supportUrl:
           type: string
           description: SUPPORT_URL, the donation page linked in the app; empty without one
+        adminTwoFactor:
+          type: boolean
+          description: ADMIN_2FA_REQUIRED, instance admins need two-factor authentication
+        adminTwoFactorGraceDays:
+          type: integer
+          description: ADMIN_2FA_GRACE_DAYS, the days an admin has to set it up
         proQuotas:
           $ref: '#/components/schemas/QuotasDto'
       required:
@@ -4213,6 +4219,13 @@ components:
           type: string
           format: date-time
           description: The terms of use change then (announced); only set for the current user
+        twoFactorDueAt:
+          type: string
+          format: date-time
+          description: >
+            Instance admins without two-factor authentication while ADMIN_2FA_REQUIRED: until then they have time
+            to turn it on, afterwards (a time in the past) everything only admins may do answers 403 until it is
+            on; only set for the current user
         openReports:
           type: integer
           description: Unresolved reports of public links (instance admins only)

@@ -478,6 +478,12 @@ type AdminOverviewDtoDatabase string
 
 // AdminSettingsDto The configuration in effect (environment variables), read-only
 type AdminSettingsDto struct {
+	// AdminTwoFactor ADMIN_2FA_REQUIRED, instance admins need two-factor authentication
+	AdminTwoFactor *bool `json:"adminTwoFactor,omitempty"`
+
+	// AdminTwoFactorGraceDays ADMIN_2FA_GRACE_DAYS, the days an admin has to set it up
+	AdminTwoFactorGraceDays *int `json:"adminTwoFactorGraceDays,omitempty"`
+
 	// AdminUsers ADMIN_USERS; empty means the setup admin
 	AdminUsers        []string `json:"adminUsers"`
 	AllowPrivateHosts bool     `json:"allowPrivateHosts"`
@@ -1702,8 +1708,11 @@ type UserDto struct {
 	TermsPending *bool `json:"termsPending,omitempty"`
 
 	// TwoFactor Signs in with the code of an authenticator app as well; only set for the current user
-	TwoFactor *bool  `json:"twoFactor,omitempty"`
-	Username  string `json:"username"`
+	TwoFactor *bool `json:"twoFactor,omitempty"`
+
+	// TwoFactorDueAt Instance admins without two-factor authentication while ADMIN_2FA_REQUIRED: until then they have time to turn it on, afterwards (a time in the past) everything only admins may do answers 403 until it is on; only set for the current user
+	TwoFactorDueAt *time.Time `json:"twoFactorDueAt,omitempty"`
+	Username       string     `json:"username"`
 }
 
 // BadRequest defines model for BadRequest.

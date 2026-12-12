@@ -17,12 +17,26 @@ type TwoFactor struct {
 	LastStep     int64      `db:"totp_last_step"`
 	Failures     int        `db:"totp_failures"`
 	BlockedUntil *time.Time `db:"totp_blocked_until"`
+	// RequiredAt: from then the account's powers as an instance admin need two-factor authentication
+	// (ADMIN_2FA_REQUIRED); nil until the server first sees it as an admin
+	RequiredAt *time.Time `db:"totp_required_at"`
 }
 
 func (s *Store) TwoFactorState(ctx context.Context, userID string) (*TwoFactor, error) {
 	var state TwoFactor
 	return &state, s.get(ctx, &state, `SELECT totp_secret, totp_enabled_at, totp_recovery, totp_last_step, totp_failures,
-		totp_blocked_until FROM users WHERE id = ?`, userID)
+		totp_blocked_until, totp_required_at FROM users WHERE id = ?`, userID)
+}
+
+// RequireTwoFactorFrom sets from when an admin needs two-factor authentication and returns what holds: an
+// earlier date stays, so the time to set it up cannot be started again.
+func (s *Store) RequireTwoFactorFrom(ctx context.Context, userID string, at time.Time) (time.Time, error) {
+	at = at.UTC().Truncate(time.Microsecond)
+	if _, err := s.exec(ctx, `UPDATE users SET totp_required_at = ? WHERE id = ? AND totp_required_at IS NULL`, at, userID); err != nil {
+		return at, err
+	}
+	var stored time.Time
+	return stored, s.get(ctx, &stored, `SELECT totp_required_at FROM users WHERE id = ?`, userID)
 }
 
 // StartTwoFactor stores a new secret that waits for its first code; nothing is asked for at login yet.

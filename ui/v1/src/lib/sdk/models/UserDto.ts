@@ -76,6 +76,11 @@ export interface UserDto {
      */
     termsChangeAt?: Date;
     /**
+     * Instance admins without two-factor authentication while ADMIN_2FA_REQUIRED: until then they have time to turn it on, afterwards (a time in the past) everything only admins may do answers 403 until it is on; only set for the current user
+     * 
+     */
+    twoFactorDueAt?: Date;
+    /**
      * Unresolved reports of public links (instance admins only)
      */
     openReports?: number;
@@ -123,6 +128,7 @@ export function UserDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean): U
         'mustChangePassword': json['mustChangePassword'] == null ? undefined : json['mustChangePassword'],
         'termsPending': json['termsPending'] == null ? undefined : json['termsPending'],
         'termsChangeAt': json['termsChangeAt'] == null ? undefined : (parseDateTime(json['termsChangeAt'])),
+        'twoFactorDueAt': json['twoFactorDueAt'] == null ? undefined : (parseDateTime(json['twoFactorDueAt'])),
         'openReports': json['openReports'] == null ? undefined : json['openReports'],
         'hasPassword': json['hasPassword'] == null ? undefined : json['hasPassword'],
         'sso': json['sso'] == null ? undefined : json['sso'],
@@ -153,6 +159,7 @@ export function UserDtoToJSONTyped(value?: UserDto | null, ignoreDiscriminator: 
         'mustChangePassword': value['mustChangePassword'],
         'termsPending': value['termsPending'],
         'termsChangeAt': value['termsChangeAt'] == null ? value['termsChangeAt'] : serializeDateTime(value['termsChangeAt']),
+        'twoFactorDueAt': value['twoFactorDueAt'] == null ? value['twoFactorDueAt'] : serializeDateTime(value['twoFactorDueAt']),
         'openReports': value['openReports'],
         'hasPassword': value['hasPassword'],
         'sso': value['sso'],

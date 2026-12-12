@@ -47,6 +47,7 @@
 	import SupportButton from '../components/SupportButton.svelte';
 	import { changelog, hasNews, initChangelog } from '../stores/changelog.svelte';
 	import TermsNotice from '../components/TermsNotice.svelte';
+	import AdminTwoFactorNotice from '../components/AdminTwoFactorNotice.svelte';
 	import LegalLinks from '../components/LegalLinks.svelte';
 	import { collectionsToTree, flattenTargets, flattenTree, pathToNode, type TreeNode } from '../components/tree';
 	import { CollectionApi, SpaceApi } from 'ragbag-frontend-sdk';
@@ -1049,6 +1050,9 @@
 		</header>
 		{#if session.me?.termsChangeAt}
 			<TermsNotice at={session.me.termsChangeAt} />
+		{/if}
+		{#if session.me?.twoFactorDueAt}
+			<AdminTwoFactorNotice at={session.me.twoFactorDueAt} />
 		{/if}
 
 		<main class="relative flex-1 overflow-y-auto overscroll-y-contain" data-scroll-root bind:this={scrollRoot}>

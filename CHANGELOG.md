@@ -7,6 +7,20 @@ worth telling have no entry. New entries go below `## Unreleased`, which `make r
 
 ## Unreleased
 
+### For self-hosters
+
+- **Two-factor authentication for admins:** with `ADMIN_2FA_REQUIRED=true` everything only instance admins may
+  do (accounts, reset links, reports, backups) needs two-factor authentication. It is off by default and worth
+  turning on for an instance that is reachable from the internet.
+- Admins who have not set it up get `ADMIN_2FA_GRACE_DAYS` to do so (7 by default, counted from their next
+  visit; 0 for none). Until then a notice below the header names the day and leads to the settings; it can be
+  closed and returns with the next login, or when the app is opened 12 hours later. After that day the notice
+  stays and the admin page is closed until two-factor authentication is on, while their own links and spaces
+  keep working, so nobody is locked out.
+- The time is given once: turning two-factor authentication off later, or having it reset (*Reset 2FA*,
+  `ragbag reset-2fa`), closes the admin page at once until it is on again. Admins who only sign in with single
+  sign-on (no password) are left to their provider.
+
 ## v0.40.0 – 2026-12-02
 
 - **Add a news feed right away:** the quick add (the + on the dashboard) and the *Save a link* page (the

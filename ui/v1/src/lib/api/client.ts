@@ -33,6 +33,8 @@ function setAccessToken(token: string | null) {
 		localStorage.setItem(STORAGE_KEY, token);
 	} else {
 		localStorage.removeItem(STORAGE_KEY);
+		// Signed out: the next login shows the admin's two-factor notice again (AdminTwoFactorNotice.svelte)
+		localStorage.removeItem('ragbag:admin-2fa-notice-dismissed');
 	}
 }
 
